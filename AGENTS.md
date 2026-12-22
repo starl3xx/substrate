@@ -13,12 +13,24 @@ Multiple agents may be working in this checkout. `CLAUDE.md` imports this file.
 
 - Keep the flat tan-to-brown layers, sparse leaf, mineral and ammonite shapes, and blue controls. The photorealistic artwork and all-blue board were rejected.
 - `src/game.html` owns the clock, answer validation, scoring, saved rounds, input and screen transitions. It calls `digBoard.mount`, `aim` and `drop`. Accept and save the word before animation. Typing continues during a drop.
-- `src/dig.js` draws one layer per length from six to bedrock. Longer words share the last row. Tapping a stack cycles its words. The centered cascade, particles, fossil reveal and optional sound are presentation effects. Reduced motion skips the drop. The shell position never encodes the answer length.
+- `src/dig.js` draws one layer per length from six to bedrock, and a hidden magma row below. Tapping a stack cycles its words. The centered cascade, particles, fossil reveal and optional sound are presentation effects. Reduced motion skips the drop. The shell position never encodes the answer length.
 - `src/soil.svg` supplies the optional bands selected by `terrain()`. `src/dig.css` sizes the board, rack and keyboard. Check the deepest board at 320 × 568 when changing heights.
 - The responsive layout keeps the rack directly above the soil in `#excavation`. Desktop and short landscape screens put the clock and keyboard alongside it. Portrait phones and tablets stack the controls below. Each drop scales from its original board bounds if the viewport changes mid-animation.
 - `digBoard.example()` reuses the board on the wide start screen with fixed public examples. Keep it independent of daily answers. `mount()` moves that same board into play and then results.
 - Hints, fill-in and replay are practice-only. Untimed practice ends with Done. Archive also has a null day, so check `S.arch` when distinguishing it from practice. Preserve daily progress, the clock on reload, and scoring of valid input at the buzzer.
 - `python3 build.py` inlines the assets in `dist/substrate.html`. Edit the sources. Keep `private/`, licensed fonts, and built pages containing answers out of Git.
+
+## Layers and magma · 2026-12-22
+
+The score is the number of layers filled, such as `14 of 17 layers`. Jake chose this over the length of the longest word. He also asked for one or two words in every puzzle to lie below bedrock, and for reaching them to feel like a very big deal.
+
+- `build.py` works out `magma`: the shortest length that only the longest one or two accepted words reach. It stops when no such length exists, when bedrock isn't above it, or when a magma word is one the results hide. A longer word always goes at least as deep as a shorter one.
+- `layerOf()` places a word. Magma is layer `bed + 1`. It adds one to the score but not to the total, so a score can beat the total. `above()` leaves it out, for "every layer".
+- The first magma word earns its own length in seconds, and a second earns 2.
+- Set bedrock as deep as well-known words can fill every layer, up to 13. Eight layers is the most a 320 × 568 screen fits. A flat share of all words doesn't work, because the longest are mostly technical.
+- Someone should be able to know at least one magma word. Replace a puzzle whose magma is all obscure or too easy.
+- Nothing during play hints at magma until a word reaches it. Results always name the magma words.
+- `breakThrough()` in `src/dig.js` is the big moment. Keep it for magma alone.
 
 ## Earned time · approved 2026-12-22
 

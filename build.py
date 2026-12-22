@@ -29,15 +29,21 @@ for line in PUZZLES.read_text(encoding="utf-8").splitlines():
     answers = [w for w in words if len(w) >= 6 and w.startswith(pre) and w.endswith(suf)]
     shown = [w for w in answers if not HIDE.search(w) and w not in HIDE_WORDS]
     common = [w for w in shown if rank.get(w, 1e9) < 40000]
+    # Magma lies below bedrock. Only the longest one or two words reach it.
+    magma = max(map(len, answers)) + 1
+    while sum(len(w) >= magma - 1 for w in answers) <= 2: magma -= 1
+    deep = [w for w in answers if len(w) >= magma]
+    assert deep and set(deep) <= set(shown), f"{seed}: magma needs one or two longest words that can be shown"
+    assert bed < magma, f"{seed}: bedrock must be above {magma}"
+    assert bed <= 13, f"{seed}: a small phone fits eight layers"
     assert fossil in answers, f"{seed}: {fossil} doesn't fit"
-    assert any(len(w) == bed for w in common), f"{seed}: no common word has {bed} letters"
     # Filling a layer earns time, so every layer needs a word that hints and results can show.
-    for n in range(6, bed):
+    for n in range(6, bed + 1):
         if not any(len(w) == n for w in common):
             best = min((w for w in shown if len(w) == n), key=lambda w: rank.get(w, 1e9), default=None)
             if best: common.append(best)
             else: print(f"WARNING {seed}: no word can fill layer {n}. Replace this puzzle.")
-    out.append(dict(seed=seed, cut=cut, bed=bed, fossil=fossil, fact=fact, all=answers, common=sorted(common, key=lambda w: (-len(w), rank.get(w, 1e9)))))
+    out.append(dict(seed=seed, cut=cut, bed=bed, magma=magma, fossil=fossil, fact=fact, all=answers, common=sorted(common, key=lambda w: (-len(w), rank.get(w, 1e9)))))
 assert out and len(out) % 3 == 0, "puzzles must come in threes"
 assert len({o["seed"] for o in out}) == len(out), "a starting word repeats"
 

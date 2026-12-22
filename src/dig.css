@@ -1,4 +1,4 @@
-/* Reserve space for the rack, clock, controls and keyboard. The bed label takes .62 of a row. */
+/* Reserve space for the rack, clock, controls and keyboard. The bed label, or the magma row, takes .91 of a row. */
 #core {
   position: relative;
   isolation: isolate;
@@ -7,7 +7,7 @@
   background: #f5dfb9;
   --h: clamp(
     var(--min-row, 24px),
-    min(10.45cqw, (100svh - var(--reserved) - env(safe-area-inset-bottom)) / (var(--rows) + 0.62)),
+    min(10.45cqw, (100svh - var(--reserved) - env(safe-area-inset-bottom)) / (var(--rows) + 0.91)),
     var(--max-row, 45px)
   );
   --reserved: 424px;
@@ -148,8 +148,7 @@
   font-weight: 730;
   letter-spacing: 0.2em;
   font-size: 10px;
-  height: calc(var(--h) * 0.62);
-  padding-bottom: 4px;
+  height: calc(var(--h) * 0.91);
 }
 .bed:before,
 .bed:after {
@@ -160,6 +159,64 @@
 }
 .hit .bed {
   color: #ffdc87;
+}
+
+/* Magma: the bottom strip opens when one of the longest words breaks through. */
+#magma {
+  opacity: 0;
+}
+.molten #magma {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #magma path {
+    transform: translateY(46px);
+    transition: transform 0.5s cubic-bezier(0.17, 0.89, 0.27, 1.13);
+  }
+  .molten #magma path {
+    transform: none;
+  }
+}
+.molten .bed > span,
+.molten .bed:before,
+.molten .bed:after {
+  visibility: hidden;
+}
+.layer.magma {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+}
+.layer.magma .num {
+  color: #4a1206;
+}
+#core:not(.molten) .magma :is(.num, .tag) {
+  visibility: hidden;
+}
+#core .layer.magma .slot {
+  background: none;
+  box-shadow: none;
+}
+#core .layer.magma .slot.set {
+  background: #fff1b8;
+  color: #7a1f08;
+  box-shadow: 0 2px #a32c0e;
+}
+#boom {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  opacity: 0;
+  font-size: 22cqw;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  color: #fff1b8;
+  -webkit-text-stroke: 1.6cqw #8f2413;
+  paint-order: stroke fill;
+  filter: drop-shadow(0 1cqw 0 #d9441a) drop-shadow(0 0 5cqw #f47a1f);
 }
 
 #layers {
@@ -431,12 +488,12 @@
   main:has(#play:not([hidden])) header { height: auto; margin: 0; }
   #play { min-height: 0; margin: 8px auto 0; column-gap: 20px; grid-template-columns: repeat(2,minmax(0,1fr)); }
   #keytip { display: none; }
-  #play #core { --reserved: 156px; --min-row: 19px; --max-row: 46px; }
+  #play #core { --reserved: 156px; --min-row: 18px; --max-row: 46px; }
   #digStats { gap: 6px; margin: 2px 0 8px; font-size: 13px; }
   #play .key.wide { font-size: clamp(11px, 1.92vw, 14px); }
   #play .digAction { font-size: 13px; }
   .layer .num { font-size: 12px; }
-  .bed { font-size: 10px; padding-bottom: 2px; }
+  .bed { font-size: 10px; }
   .kr, .keys { gap: 5px; }
 }
 

@@ -57,7 +57,9 @@ async function checkResult(page) {
   await page.click("#go");
   for (let i = 0; i < 3; i++) {
     await page.waitForFunction(() => g && g.live);
-    await page.evaluate(() => { g.r.words = [g.pz.common.find(w => w.length === g.pz.bed)]; g.r.end = Date.now(); });
+    await page.evaluate(() => { // One word a layer, but the last round leaves its first layer empty.
+      const words = Array.from({length: layersIn(g.r)}, (_, n) => g.pz.common.find(w => w.length === n + 6));
+      g.r.words = S.cur === 2 ? words.slice(1) : words; g.r.end = Date.now(); });
     await page.waitForSelector("#round:not([hidden])");
     assert(!await open(), "No popup between words");
     assert.equal(await page.locator("#core .earn").count(), 0, "Results show no seconds");
@@ -65,12 +67,16 @@ async function checkResult(page) {
   }
   assert(await open(), "Popup opens after the last word");
   const first = await page.evaluate(() => ({
-    full: $("score").textContent === `${bedsOf(S)} of ${bedsOf(S)} letters`, marks: S.marks,
+    score: $("score").textContent === `${fullOf(S) - 1} of ${fullOf(S)} layers`, marks: S.marks,
+    strip: shareText().split("\n")[3].startsWith("⬜🟦"), bars: [...document.querySelectorAll("#cols .mini")].map(m => m.querySelectorAll("[class]").length),
+    want: S.rounds.map(r => filled(r).size),
     shown: [...document.querySelectorAll("#news .got b")].map(b => b.textContent), runs: $("runs").textContent,
     fits: $("result").scrollWidth <= $("result").clientWidth && $("result").getBoundingClientRect().height <= innerHeight
   }));
-  assert(first.full && first.fits, "Popup shows the score and fits a small phone");
-  assert(first.marks.includes("Rock Solid"), "New Wordmarks belong to this result");
+  assert(first.score && first.fits, "Popup shows the score and fits a small phone");
+  assert(first.strip, "Shared result shows which layer is empty");
+  assert.deepEqual(first.bars, first.want, "Each column shows the layers filled");
+  assert(first.marks.includes("Rock Solid") && first.marks.includes("Layer Cake"), "New Wordmarks belong to this result");
   assert.deepEqual(first.shown, first.marks);
   assert(/3-day streak.*Streak protection saved your streak/.test(first.runs), "Saved streak");
 
@@ -162,7 +168,9 @@ async function run() {
         label();
         digBoard.mount();
         start();
-        const { bed, common, fossil, all } = g.pz;
+        const { bed, common, fossil, all, magma } = g.pz, depths = all.filter(w => w.length >= magma);
+        check(depths.length === 1 || depths.length === 2, "one or two magma words");
+        check(bed < magma && !depths.includes(fossil), "magma lies below bedrock");
         const send = word => {
           g.typed = word.slice(g.pre.length, word.length - g.suf.length).toUpperCase();
           drawWord();
@@ -171,10 +179,11 @@ async function run() {
           check(g.r.words.includes(word), "insertion");
         };
         check($("layers").childElementCount === bed - 5, "depth");
+        check(!$("core").classList.contains("molten") && $("core").querySelector(".magma").hidden, "magma stays secret");
         check(!document.querySelector("#core .earn"), "no seconds without a clock");
         send(fossil);
         check($("core").classList.contains("found"), "fossil");
-        const pair = all.find(w => w !== fossil && w !== longest(all) && Math.min(w.length, bed) === Math.min(fossil.length, bed));
+        const pair = all.find(w => w !== fossil && layerOf(w, g.pz) === layerOf(fossil, g.pz));
         if (pair) {
           send(pair);
           const row = $("layers").children[Math.min(fossil.length, bed) - 6];
@@ -185,15 +194,21 @@ async function run() {
         const shorter = all.find(w => w.length < bed && !g.r.words.includes(w));
         if (shorter) {
           send(shorter);
-          check(!$("msg").textContent.includes("Go longer"), "message after bedrock");
         }
-        send(longest(all));
-        check(points(g.r) === bed && $("core").classList.contains("hit"), "capped score");
-        check($("layers").lastChild.querySelectorAll(".slot").length === longest(all).length, "long word");
+        check(!hitMagma(g.r), "bedrock isn't magma");
+        const before = filled(g.r).size;
+        for (const word of depths) {
+          send(word);
+          check($("msg").textContent.includes("hit magma") && $("msg").scrollWidth <= $("msg").clientWidth, "magma message");
+          check($("core").querySelector(".magma").textContent.includes(word.toUpperCase()), "magma word shows");
+        }
+        check(filled(g.r).size === before + 1 && hitMagma(g.r) && $("core").classList.contains("molten") && $("core").classList.contains("hit"), "layers filled");
+        check($("core").querySelector(".magma").getBoundingClientRect().bottom <= $("core").getBoundingClientRect().bottom + 1, "magma fits the board");
         check($("replay").hidden && !$("core").getAnimations({subtree:true}).length, "reduced motion");
         check(document.documentElement.scrollWidth <= innerWidth && document.documentElement.scrollHeight <= innerHeight, "phone fit");
         finish(false);
-        check($("core2").contains($("core")), "results");
+        check($("core2").contains($("core")) && $("deep").classList.contains("found"), "results");
+        check(depths.every(w => $("dword").textContent.includes(w.toUpperCase())), "results name the magma words");
         // With one word found, the results suggest a word for every other layer that has one to show.
         g.r.words = [fossil];
         roundResult();
@@ -239,14 +254,14 @@ async function run() {
       const result = await page.evaluate(() => {
         const { bed, all } = g.pz, seen = new Set(), out = { got: [], want: [] };
         const send = w => { g.typed = w.slice(g.pre.length, w.length - g.suf.length).toUpperCase(); submit(); };
-        const layer = w => Math.min(w.length, bed);
+        const layer = w => layerOf(w, g.pz), pay = w => layer(w) > bed ? w.length : layer(w);
         const first = all[0], twin = all.find(w => w !== first && layer(w) === layer(first));
         const words = [first, twin, all.find(w => layer(w) !== layer(first)), longest(all)].filter(Boolean);
         for (const w of new Set(words)) {
           const end = g.r.end;
           send(w);
           out.got.push((g.r.end - end) / 1000);
-          out.want.push(!S.bonus ? 0 : seen.has(layer(w)) ? 2 : layer(w));
+          out.want.push(!S.bonus ? 0 : seen.has(layer(w)) ? 2 : pay(w));
           seen.add(layer(w));
         }
         const end = g.r.end;
@@ -269,7 +284,7 @@ async function run() {
       // Each empty layer shows what its first word would add. A fixed clock shows nothing.
       const labels = await page.evaluate(() => [...$("layers").children].map((row, i) => {
         const label = row.querySelector(".earn"), n = i + 6;
-        const filled = g.r.words.some(w => Math.min(w.length, g.pz.bed) === n);
+        const filled = g.r.words.some(w => layerOf(w, g.pz) === n);
         const box = label?.getBoundingClientRect(), shell = $("ammonite").getBoundingClientRect();
         return {
           got: label?.textContent, want: S.bonus && !filled ? `+${n}s` : undefined,

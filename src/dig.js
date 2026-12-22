@@ -4,12 +4,15 @@ const digBoard = (() => {
     rock = $("rock"),
     layers = $("layers");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-  const depth = (w) => Math.min(w.length, g.pz.bed);
+  const depth = (w) => layerOf(w, g.pz);
+  const bed = board.querySelector(".bed");
+  let magma; // The row below bedrock. It stays hidden until a word reaches it.
   const practice = () => S.day === null && S.arch === undefined;
-  const layer = (n) => layers.children[n - 6];
+  const layer = (n) => (n > g.pz.bed ? magma : layers.children[n - 6]);
   const stack = (n) => g.r.words.filter((w) => depth(w) === n);
   let hintWord = "",
     revealTimer,
+    breakTimer,
     audio;
   const motion = (node, frames, duration, delay = 0) =>
     node.animate(frames, { duration, delay, easing: "ease-out", fill: "backwards" });
@@ -17,7 +20,7 @@ const digBoard = (() => {
   // The artwork has optional bands. Keep the shell in a middle band regardless
   // of the answer, so its position never discloses the fossil's length.
   function terrain(rows) {
-    const bands = [...rock.children];
+    const bands = [...rock.querySelectorAll("[data-y]")];
     const palette =
       {
         1: [7],
@@ -28,13 +31,14 @@ const digBoard = (() => {
         6: [0, 1, 2, 3, 5, 7],
         7: [0, 1, 2, 3, 4, 5, 7]
       }[rows] || bands.map((_, i) => i);
-    rock.setAttribute("viewBox", "0 0 440 " + (45 * rows + 28));
+    rock.setAttribute("viewBox", "0 0 440 " + (45 * rows + 41));
     bands.forEach((band, i) => {
       const index = palette.indexOf(i);
       band.style.display = index < 0 ? "none" : "";
       const row = i === 7 ? rows - 1 : index;
       band.setAttribute("transform", "translate(0 " + (row * 45 - Number(band.dataset.y)) + ")");
     });
+    $("magma").setAttribute("transform", "translate(0 " + 45 * rows + ")");
     board.style.setProperty("--rows", rows);
     return palette;
   }
@@ -48,7 +52,7 @@ const digBoard = (() => {
     button.style.setProperty("--letter", Math.min(4.03, 46 / size) + "cqw");
     const tag = el("span", "tag");
     if (count > 1) tag.append(el("b", "", "×" + count));
-    button.replaceChildren(el("span", "num", n));
+    button.replaceChildren(el("span", "num", word && n > 5 && button === magma ? size : n));
     const text = word ? word.toUpperCase() : "";
     for (let i = 0; i < size; i++)
       button.append(el("span", word ? (gold ? "slot set gold" : "slot set") : "slot", text[i] || ""));
@@ -58,7 +62,8 @@ const digBoard = (() => {
   // Reuse the board for the wide-screen example. Never show the day's answers here.
   function example() {
     $("examplePit").append(board);
-    board.classList.remove("hit", "found");
+    board.classList.remove("hit", "found", "molten");
+    magma?.remove();
     const examples = {6: "SENATE", 8: "SEPARATE"};
     const palette = terrain(7);
     layers.replaceChildren();
@@ -71,13 +76,13 @@ const digBoard = (() => {
   }
   function renderLayer(n, word) {
     const button = layer(n), words = stack(n), seconds = word ? 0 : pays(n);
-    fillTiles(button, n, word, word === g.pz.fossil || n === g.pz.bed, words.length, seconds);
+    fillTiles(button, n, word, word === g.pz.fossil || n >= g.pz.bed, words.length, seconds);
     button.disabled = words.length < 2;
     const index = words.indexOf(word);
     const note = words.length > 1 ? ", " + (index + 1) + " of " + words.length + ". Show next word" : "";
     button.setAttribute(
       "aria-label",
-      (n === g.pz.bed ? "Bedrock, " : "") + n + " letters, " + (word?.toUpperCase() || "empty") + (seconds ? ", earns " + seconds + " seconds" : "") + note
+      (n > g.pz.bed ? "Magma, " : n === g.pz.bed ? "Bedrock, " : "") + (n > g.pz.bed ? word.length : n) + " letters, " + (word?.toUpperCase() || "empty") + (seconds ? ", earns " + seconds + " seconds" : "") + note
     );
     button.onclick = () => {
       const next = words[(index + 1) % words.length];
@@ -86,9 +91,9 @@ const digBoard = (() => {
     };
   }
   function stats() {
-    board.classList.toggle("hit", points(g.r) === g.pz.bed);
+    board.classList.toggle("hit", hitBedrock(g.r));
     $("tally").textContent =
-      plural(g.r.words.length, "word") + " · Best " + points(g.r) + " / " + g.pz.bed;
+      plural(g.r.words.length, "word") + " · " + above(g.r) + " of " + layersIn(g.r) + " layers" + (hitMagma(g.r) ? " + magma" : "");
   }
   function mount(result = false) {
     cancelDigs();
@@ -116,6 +121,14 @@ const digBoard = (() => {
           45 * index
         );
     }
+    magma?.remove();
+    magma = el("button", "layer magma");
+    magma.type = "button";
+    bed.append(magma);
+    const deep = longest(stack(g.pz.bed + 1));
+    magma.hidden = !deep;
+    if (deep) renderLayer(g.pz.bed + 1, deep);
+    board.classList.toggle("molten", !!deep);
     stats();
     if (result) return;
     $("clock").classList.toggle("free", !!S.untimed);
@@ -344,24 +357,67 @@ const digBoard = (() => {
   }
   function cancelDigs() {
     clearTimeout(revealTimer);
+    clearTimeout(breakTimer);
     cancelAnimationFrame(drawing);
     active = [];
     drawing = 0;
     ctx?.clearRect(-1, -pad, canvas.width + 1, canvas.height + pad);
-    for (const el of [$("tiles"), rock, $("msg"), board.querySelector(".bed")])
+    for (const el of [$("tiles"), rock, $("msg"), bed, board, $("boom")])
       el.getAnimations().forEach((a) => a.cancel());
+  }
+  // The rarest moment in the game: bedrock cracks, the board jolts and embers fly.
+  function breakThrough(d, travel, speed, fx) {
+    const at = travel - 90,
+      { width, height } = d.bounds;
+    clearTimeout(breakTimer);
+    // A second word finds the magma already open.
+    if (!board.classList.contains("molten")) breakTimer = setTimeout(() => board.classList.add("molten"), at * speed);
+    navigator.vibrate?.([0, at * speed, 60, 40, 180]);
+    const shake = [0, -7, 6, -5, 5, -3, 3, -1, 0].map((x, i) => ({ transform: `translate(${x}px, ${i % 2 ? 4 : 0}px)` }));
+    fx(board, shake, 620, at);
+    fx(
+      $("boom"),
+      [
+        { opacity: 0, transform: "scale(.5)" },
+        { opacity: 1, transform: "scale(1.12)", offset: 0.13 },
+        { opacity: 1, transform: "scale(1)", offset: 0.2 },
+        { opacity: 1, transform: "scale(1.03)", offset: 0.75 },
+        { opacity: 0, transform: "scale(1.15)" }
+      ],
+      1700,
+      at + 60
+    );
+    for (let i = 0; i < 90; i++) {
+      const reach = Math.random();
+      d.chips.push({
+        x: width * Math.random(),
+        y: height * 0.97,
+        at: at + Math.random() * 620,
+        vx: (Math.random() - 0.5) * 90,
+        up: height * (0.25 + reach * 0.85),
+        r: 2 + Math.random() * 4,
+        color: ["#ffd166", "#f47a1f", "#fff1b8", "#d9441a"][i % 4],
+        life: 700 + Math.random() * 700,
+        bright: i % 3 === 0,
+        spin: (Math.random() - 0.5) * 6
+      });
+    }
+    d.end = Math.max(d.end, at + 2100);
   }
   function drop(w) {
     const n = depth(w),
       r = layer(n),
-      gold = w === g.pz.fossil || n === g.pz.bed,
+      deep = n > g.pz.bed,
+      gold = w === g.pz.fossil || n >= g.pz.bed,
       speed = S.untimed ? 1 : 0.78;
     const reveal = w === g.pz.fossil && !board.classList.contains("found");
     stats();
+    if (deep) magma.hidden = false;
     renderLayer(n, w);
     if (reduced.matches || !ctx?.roundRect) {
       drawWord();
       if (reveal) board.classList.add("found");
+      if (deep) board.classList.add("molten");
       ping(392);
       return;
     }
@@ -372,7 +428,8 @@ const digBoard = (() => {
     const b = fitCanvas(),
       slots = [...r.querySelectorAll(".slot")],
       font = getComputedStyle(r).fontFamily;
-    const travel = 308 + 46 * (n - 6),
+    // The fall to magma pauses at bedrock before it gives way.
+    const travel = 308 + 46 * (n - 6) + (deep ? 160 : 0),
       mid = (slots.length - 1) / 2,
       lagStep = Math.min(34, 155 / mid);
     if (reveal) {
@@ -400,9 +457,9 @@ const digBoard = (() => {
         dy = dest.top - b.top + dest.height / 2;
       const tilt = (-rel / mid) * 0.14;
       const surface = {
-        color: gold ? "#543808" : "#102950",
-        background: gold ? "#ffdc87" : "#fffdf6",
-        boxShadow: gold ? "0 2px #bd7d2a" : "0 2px #cfb391"
+        color: deep ? "#7a1f08" : gold ? "#543808" : "#102950",
+        background: deep ? "#fff1b8" : gold ? "#ffdc87" : "#fffdf6",
+        boxShadow: deep ? "0 2px #a32c0e" : gold ? "0 2px #bd7d2a" : "0 2px #cfb391"
       };
       d.tiles.push({
         x: a.left + a.width / 2 - b.left,
@@ -430,8 +487,8 @@ const digBoard = (() => {
           {
             transform: "translateY(0)",
             color: "transparent",
-            background: "#5a2c0b35",
-            boxShadow: "inset 0 2px #52260d20",
+            background: deep ? "transparent" : "#5a2c0b35",
+            boxShadow: deep ? "none" : "inset 0 2px #52260d20",
             offset: 0
           },
           { ...surface, transform: "translateY(3px) scale(1.08,.83)", offset: 0.045 },
@@ -444,7 +501,7 @@ const digBoard = (() => {
       );
     });
     // Ripple from the center out through each crossed seam.
-    for (let j = 6; j < n; j++) {
+    for (let j = 6; j < Math.min(n, g.pz.bed + 1); j++) {
       const above = [...layer(j).querySelectorAll(".slot")];
       above.forEach((s, i) => {
         const rel = i - (above.length - 1) / 2,
@@ -473,9 +530,10 @@ const digBoard = (() => {
       245,
       225
     );
+    if (deep) breakThrough(d, travel, speed, fx);
     fx(r.querySelector(".tag"), [{ opacity: 0 }, { opacity: 1 }], 120, travel + mid * lagStep);
     const hit = travel + 55;
-    if (gold) {
+    if (gold && !deep) {
       if (w === g.pz.fossil) {
         const shell = $("ammonite").getBoundingClientRect();
         scatter(d, shell.x - b.x + shell.width / 2, shell.y - b.y + shell.height / 2, hit, 14, "gold");
@@ -490,7 +548,7 @@ const digBoard = (() => {
             "gold"
           );
         fx(
-          document.querySelector(".bed"),
+          bed,
           [
             { transform: "scale(1)" },
             { transform: "scale(1.14)", offset: 0.4 },
@@ -509,7 +567,11 @@ const digBoard = (() => {
     ping(200 + (g.pz.bed - n) * 24, t, 0.07);
     ping(392, t + 0.055, 0.035);
     ping(494, t + 0.105, 0.027);
-    if (gold) {
+    if (deep) {
+      ping(62, t - 0.05, 0.22);
+      ping(49, t + 0.12, 0.2);
+      for (const [i, note] of [392, 494, 587, 784, 988, 1175, 1568].entries()) ping(note, t + 0.2 + i * 0.09, 0.06);
+    } else if (gold) {
       ping(784, t + 0.13);
       ping(988, t + 0.23);
       ping(1175, t + 0.35);
