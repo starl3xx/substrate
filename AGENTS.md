@@ -22,7 +22,7 @@ Multiple agents may be working in this checkout. `CLAUDE.md` imports this file.
 
 ## Earned time · approved 2026-12-22
 
-A day is three words. Each round starts at 30 seconds. The first word in a layer adds that layer's number in seconds, and any other new word adds 2. Jake played and approved this. Time per word or per letter was dropped: some puzzles accept over 200 words, so a fast player's round would hardly end.
+A day is three words. Each round starts at 45 seconds. The first word in a layer adds that layer's number in seconds, and any other new word adds 2. Jake played and approved this. A 30-second start was too short when he got stuck, because a stuck player earns little. If rounds feel short, change the start, not the bonuses. Time per word or per letter was dropped: some puzzles accept over 200 words, so a fast player's round would hardly end.
 
 - `secondsFor()` holds the rule. `submit()` adds the time before saving, so a reload keeps it. Repeats, rejected words and the word scored at the buzzer earn nothing.
 - Each sitting is saved with `S.bonus`. Older saves lack it and keep a fixed clock. `g.r.began` is when the round started, and time used is measured from it because the deadline moves.

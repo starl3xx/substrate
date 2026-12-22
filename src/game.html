@@ -210,7 +210,7 @@ tr.me td{font-weight:800;color:var(--accent-text)}
     <p class="sub">Prototype controls</p>
     <label>Preview Premium <input type="checkbox" id="prem" style="width:22px;height:22px;accent-color:var(--accent)"></label>
     <label>Format <select id="fmt"><option value="3">Three words</option><option value="1">One word</option></select></label>
-    <label>Clock <select id="limit"><option value="20">20 seconds</option><option value="30">30 seconds</option><option value="45">45 seconds</option></select></label>
+    <label>Clock <select id="limit"><option value="20">20 seconds</option><option value="30">30 seconds</option><option value="45">45 seconds</option><option value="60">60 seconds</option></select></label>
     <label>Practice <select id="pick"></select></label>
     <div class="acts"><button class="second" id="practice">Play practice</button><button class="second" id="untimed">Untimed practice</button><button class="second" id="wipe">Reset my progress</button></div>
   </div>
@@ -221,10 +221,10 @@ const PUZZLES = /*PUZZLES*/[];
 const $ = id => document.getElementById(id);
 const KEY = "substrate-prototype-v2", INTRO = 1150;
 // Storage can be blocked (private window, embedded frame): the game still plays, without a streak.
-let store = {days:{}, arch:{}, fmt:3, limit:30, bonus:"layer", premium:null, shared:false};
+let store = {days:{}, arch:{}, fmt:3, limit:45, start:45, premium:null, shared:false};
 try {
   const saved = JSON.parse(localStorage.getItem(KEY) || "{}");
-  if (!saved.bonus) delete saved.limit;  // Saved before words could earn time: start from the new clock.
+  if (saved.start !== store.start){ delete saved.limit; delete saved.start; }  // The standard clock changed since this was saved.
   store = {...store, ...saved};
 } catch {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch {} };
