@@ -1,0 +1,50 @@
+"""Prototype build. Makes dist/substrate.html, one self-contained page.
+Run: python3 build.py"""
+import base64, json, pathlib, re, urllib.request
+
+ROOT = pathlib.Path(__file__).resolve().parent
+COUNTS = ROOT / "data/count_1w.txt"
+COUNTS_URL = "https://norvig.com/ngrams/count_1w.txt"
+# Real puzzles live in private/, which git ignores. Without them, the samples are used.
+REAL, SAMPLE = ROOT / "private/puzzles.txt", ROOT / "src/puzzles.sample.txt"
+PUZZLES = REAL if REAL.exists() else SAMPLE
+
+# Answers that count if you type them, but that the results never show. Real puzzles can add
+# more in private/hide.txt, one word per line.
+HIDE = re.compile("masturbat|stripper|bastard|cock|dick|shit|bitch|fuck|slut|whore|^rape|^rapi|nazi|sexual|menstru|clitor")
+MORE = ROOT / "private/hide.txt"
+HIDE_WORDS = set(MORE.read_text().split()) if MORE.exists() else set()
+
+if not COUNTS.exists():
+    print("Downloading word frequencies (5 MB, once)")
+    COUNTS.write_bytes(urllib.request.urlopen(COUNTS_URL, timeout=60).read())
+rank = {l.split("\t")[0]: i for i, l in enumerate(COUNTS.read_text().splitlines())}
+words = (ROOT / "data/enable1.txt").read_text().split()
+
+out = []
+for line in PUZZLES.read_text(encoding="utf-8").splitlines():
+    if not line or line[0] == "#": continue
+    seed, cut, bed, fossil, fact = line.split("|"); cut, bed = int(cut) - 1, int(bed)
+    pre, suf = seed[:cut].lower(), seed[cut + 1:].lower()
+    answers = [w for w in words if len(w) >= 6 and w.startswith(pre) and w.endswith(suf)]
+    common = [w for w in answers if rank.get(w, 1e9) < 40000 and not HIDE.search(w) and w not in HIDE_WORDS]
+    assert fossil in answers, f"{seed}: {fossil} doesn't fit"
+    assert any(len(w) == bed for w in common), f"{seed}: no common word has {bed} letters"
+    out.append(dict(seed=seed, cut=cut, bed=bed, fossil=fossil, fact=fact, all=answers, common=sorted(common, key=lambda w: (-len(w), rank[w]))))
+assert out and len(out) % 3 == 0, "puzzles must come in threes"
+assert len({o["seed"] for o in out}) == len(out), "a starting word repeats"
+
+# Söhne can't be redistributed, so fonts/ is ignored by git. Without it, the system font is used.
+css = ""
+for name, weight in (("buch", 400), ("halbfett", 600), ("fett", 800)):
+    font = ROOT / f"fonts/soehne-{name}.woff2"
+    if font.exists():
+        data = base64.b64encode(font.read_bytes()).decode()
+        css += f"@font-face{{font-family:Soehne;font-weight:{weight};src:url(data:font/woff2;base64,{data}) format('woff2')}}\n"
+
+html = (ROOT / "src/game.html").read_text(encoding="utf-8")
+html = html.replace("/*FONTS*/", css).replace("/*PUZZLES*/[]", json.dumps(out, separators=(",", ":"), ensure_ascii=False))
+page = ROOT / "dist/substrate.html"
+page.parent.mkdir(exist_ok=True)
+page.write_text(html, encoding="utf-8")
+print(f"{len(out)} puzzles from {PUZZLES.relative_to(ROOT)}, {len(html) // 1024} KB, {page.relative_to(ROOT)}")

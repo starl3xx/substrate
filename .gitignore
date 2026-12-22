@@ -1,0 +1,11 @@
+# The answers. Never commit these, or a build that contains them.
+private/
+dist/
+
+# Söhne is licensed and can't be redistributed.
+fonts/
+
+# Downloaded by build.py.
+data/count_1w.txt
+
+.DS_Store

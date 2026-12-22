@@ -1,0 +1,8 @@
+# Sample puzzles. The real ones stay out of this repo, because they are the answers.
+# word | which letter falls out (1-5) | bedrock length | fossil | fossil fact. Three lines make one day; day 1 comes first.
+STATE|2|12|stalemate|In England, the player who caused one used to lose the game.
+PROUD|4|10|profound|From the Latin fundus, “bottom”.
+STEER|3|11|stenographer|From the Greek for “narrow writing”.
+AMBLE|2|10|affable|From the Latin for “easy to speak to”.
+COLOR|3|11|corridor|From the Italian for a place to run.
+TRAIL|4|11|trammel|A fishing net, long before it meant anything that holds you back.
