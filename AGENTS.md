@@ -26,6 +26,7 @@ A day is three words. Each round starts at 45 seconds. The first word in a layer
 
 - `secondsFor()` holds the rule. `submit()` adds the time before saving, so a reload keeps it. Repeats, rejected words and the word scored at the buzzer earn nothing.
 - Each sitting is saved with `S.bonus`. Older saves lack it and keep a fixed clock. `g.r.began` is when the round started, and time used is measured from it because the deadline moves.
+- Every layer needs a word most players know, because an unfillable layer wastes their time. `build.py` warns when nothing fits a layer. It can't judge a rare word, so check those by eye. "Words you missed" shows one word for each empty layer first.
 
 ## Verification
 

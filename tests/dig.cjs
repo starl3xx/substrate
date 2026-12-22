@@ -104,7 +104,7 @@ async function run() {
         check($("layers").childElementCount === bed - 5, "depth");
         send(fossil);
         check($("core").classList.contains("found"), "fossil");
-        const pair = all.find(w => w !== fossil && Math.min(w.length, bed) === Math.min(fossil.length, bed));
+        const pair = all.find(w => w !== fossil && w !== longest(all) && Math.min(w.length, bed) === Math.min(fossil.length, bed));
         if (pair) {
           send(pair);
           const row = $("layers").children[Math.min(fossil.length, bed) - 6];
@@ -124,6 +124,13 @@ async function run() {
         check(document.documentElement.scrollWidth <= innerWidth && document.documentElement.scrollHeight <= innerHeight, "phone fit");
         finish(false);
         check($("core2").contains($("core")), "results");
+        // With one word found, the results suggest a word for every other layer that has one to show.
+        g.r.words = [fossil];
+        roundResult();
+        const shown = new Set([...$("missed").children].map(li => li.textContent.length));
+        for (let n = 6; n <= bed; n++) {
+          if (n !== Math.min(fossil.length, bed) && common.some(w => w.length === n)) check(shown.has(n), "missed layer");
+        }
       }
       return PUZZLES.length;
     });

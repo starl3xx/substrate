@@ -374,7 +374,10 @@ function roundResult(){
   const found = words.includes(fossil);
   $("fossil").classList.toggle("found", found);
   $("flab").textContent = found ? "You found the fossil" : "The fossil"; $("fword").textContent = fossil.toUpperCase(); $("ffact").textContent = fact;
-  const list = common.filter(w => !words.includes(w) && w !== fossil && w.length <= bed).slice(0, 5);
+  // One word for each layer left empty comes first, then the longest others.
+  const missed = common.filter(w => !words.includes(w) && w !== fossil && w.length <= bed), filled = new Set(words.map(w => Math.min(w.length, bed)));
+  const forEmpty = missed.filter((w, i) => !filled.has(w.length) && missed.findIndex(x => x.length === w.length) === i);
+  const list = [...new Set([...forEmpty, ...missed])].slice(0, Math.max(5, forEmpty.length)).sort((a,b) => b.length - a.length);
   $("missbox").hidden = !list.length;
   $("missed").replaceChildren(...list.map(w => el("li", w.length === bed ? "b" : "", w.toUpperCase())));
   $("nextround").textContent = S.cur < S.rounds.length - 1 ? "Next word" : S.rounds.length > 1 ? "See your score" : "See your result";

@@ -27,10 +27,17 @@ for line in PUZZLES.read_text(encoding="utf-8").splitlines():
     seed, cut, bed, fossil, fact = line.split("|"); cut, bed = int(cut) - 1, int(bed)
     pre, suf = seed[:cut].lower(), seed[cut + 1:].lower()
     answers = [w for w in words if len(w) >= 6 and w.startswith(pre) and w.endswith(suf)]
-    common = [w for w in answers if rank.get(w, 1e9) < 40000 and not HIDE.search(w) and w not in HIDE_WORDS]
+    shown = [w for w in answers if not HIDE.search(w) and w not in HIDE_WORDS]
+    common = [w for w in shown if rank.get(w, 1e9) < 40000]
     assert fossil in answers, f"{seed}: {fossil} doesn't fit"
     assert any(len(w) == bed for w in common), f"{seed}: no common word has {bed} letters"
-    out.append(dict(seed=seed, cut=cut, bed=bed, fossil=fossil, fact=fact, all=answers, common=sorted(common, key=lambda w: (-len(w), rank[w]))))
+    # Filling a layer earns time, so every layer needs a word that hints and results can show.
+    for n in range(6, bed):
+        if not any(len(w) == n for w in common):
+            best = min((w for w in shown if len(w) == n), key=lambda w: rank.get(w, 1e9), default=None)
+            if best: common.append(best)
+            else: print(f"WARNING {seed}: no word can fill layer {n}. Replace this puzzle.")
+    out.append(dict(seed=seed, cut=cut, bed=bed, fossil=fossil, fact=fact, all=answers, common=sorted(common, key=lambda w: (-len(w), rank.get(w, 1e9)))))
 assert out and len(out) % 3 == 0, "puzzles must come in threes"
 assert len({o["seed"] for o in out}) == len(out), "a starting word repeats"
 
