@@ -43,3 +43,7 @@ Substrate and Griddle will share one Premium, $5 once by card or USDC. Griddle k
 - Dictionary: ENABLE, public domain.
 - Word frequencies: Peter Norvig's [count_1w.txt](https://norvig.com/ngrams/), downloaded by the build.
 - Typeface: Söhne by Klim Type Foundry. It can't be redistributed, so it isn't here, and the page uses the system font without it. To use a licensed copy, put `soehne-buch.woff2`, `soehne-halbfett.woff2` and `soehne-fett.woff2` in `fonts/`.
+
+## License
+
+The code is MIT. The name and the puzzles are not included. See [LICENSE](LICENSE).

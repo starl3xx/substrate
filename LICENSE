@@ -1,0 +1,41 @@
+MIT License, with the exclusions below
+
+Copyright (c) 2026 Starl3xx Labs LLC
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+-------------------------------------------------------------------------------
+What this license does NOT cover
+-------------------------------------------------------------------------------
+
+The MIT license above covers the game's source code. It does not cover the
+following, and nothing in this repository grants any right to them.
+
+1. Substrate's brand and puzzles, which Starl3xx Labs LLC keeps with all rights
+   reserved: the name Substrate as the name of this game, any logo for it, and
+   the game's daily puzzles, including the samples in src/puzzles.sample.txt.
+   You may use the samples to build and try the game.
+
+2. Other people's work, used here under their own terms:
+
+     data/enable1.txt      The ENABLE word list, which is in the public domain.
+     data/count_1w.txt     Word frequencies from Peter Norvig, downloaded by
+                           build.py. Not part of this repository.
+     fonts/soehne-*        Söhne, by Klim Type Foundry. Not part of this
+                           repository, and not redistributable.
