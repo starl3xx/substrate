@@ -41,6 +41,75 @@ async function checkLayout(page, width, height, split) {
   if (width >= 1024) assert(layout.wide, "Desktop board expands at " + size);
 }
 
+// The day's result opens in a popup, closes to the page under it, and can be opened again.
+async function checkResult(page) {
+  const open = () => page.evaluate(() => $("result").open);
+  const text = id => page.evaluate(id => $(id).textContent, id);
+  await page.setViewportSize({width: 320, height: 568});
+  // Two days of history with a gap yesterday, so streak protection has a day to cover.
+  await page.evaluate(() => {
+    const day = dayNow(), past = d => ({day: d, limit: 45, bonus: "layer", cur: 2,
+      rounds: setFor(d).map(i => ({i, end: 1, words: [PUZZLES[i].fossil], done: true}))});
+    store.days = {[day - 2]: past(day - 2), [day - 3]: past(day - 3)};
+    store.premium = day - 20; store.shared = false; store.had = earned(); save();
+  });
+  await page.reload();
+  await page.click("#go");
+  for (let i = 0; i < 3; i++) {
+    await page.waitForFunction(() => g && g.live);
+    await page.evaluate(() => { g.r.words = [g.pz.common.find(w => w.length === g.pz.bed)]; g.r.end = Date.now(); });
+    await page.waitForSelector("#round:not([hidden])");
+    assert(!await open(), "No popup between words");
+    assert.equal(await page.locator("#core .earn").count(), 0, "Results show no seconds");
+    await page.click("#nextround");
+  }
+  assert(await open(), "Popup opens after the last word");
+  const first = await page.evaluate(() => ({
+    full: $("score").textContent === `${bedsOf(S)} of ${bedsOf(S)} letters`, marks: S.marks,
+    shown: [...document.querySelectorAll("#news .got b")].map(b => b.textContent), runs: $("runs").textContent,
+    fits: $("result").scrollWidth <= $("result").clientWidth && $("result").getBoundingClientRect().height <= innerHeight
+  }));
+  assert(first.full && first.fits, "Popup shows the score and fits a small phone");
+  assert(first.marks.includes("Rock Solid"), "New Wordmarks belong to this result");
+  assert.deepEqual(first.shown, first.marks);
+  assert(/3-day streak.*Streak protection saved your streak/.test(first.runs), "Saved streak");
+
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(() => document.activeElement === $("view"));
+  assert(!await open() && await page.isVisible("#end"));
+  await page.locator("#cols button").nth(1).click();
+  assert(await page.isVisible("#round #core") && /word 2 of 3/.test(await text("daylabel")), "Look back at one word");
+  await page.click("#nextround");
+  assert(await page.isVisible("#end") && !await open(), "Looking back doesn't reopen the popup");
+
+  // Sharing: a cancelled sheet does nothing, a missing one copies.
+  await page.click("#view");
+  await page.evaluate(() => { navigator.share = async () => { throw new DOMException("", "AbortError"); }; });
+  await page.click("#share");
+  assert.equal(await page.evaluate(() => store.shared), false, "Cancelled share");
+  await page.evaluate(() => {
+    navigator.share = undefined;
+    Object.defineProperty(navigator, "clipboard", {configurable: true, value: {writeText: async t => { window.copied = t; }}});
+  });
+  await page.click("#share");
+  await page.waitForFunction(() => $("share").textContent === "Copied");
+  assert(await page.evaluate(() => copied === shareText() && store.shared && S.marks.includes("Town Crier")), "Copied share");
+  await page.click("#result [data-panel=board]");
+  assert(!await open() && await page.isVisible("#panel"), "Leaderboard replaces the popup");
+  await page.click("#pback");
+  assert(await page.isVisible("#end") && !await open());
+
+  // A return visit keeps the result, and announces no Wordmark twice.
+  const marks = await page.evaluate(() => S.marks);
+  await page.reload();
+  assert(/Next words in \d\d:\d\d:\d\d$/.test(await text("gonote")), "Countdown on the start screen");
+  await page.click("#go");
+  assert(await open(), "Today's result opens the popup");
+  assert.deepEqual(await page.evaluate(() => S.marks), marks);
+  await page.click("#shut");
+  await page.evaluate(() => { store.days = {}; store.premium = null; save(); });
+}
+
 async function run() {
   const browser = process.env.BROWSER_ENGINE === "webkit"
     ? await webkit.launch()
@@ -102,6 +171,7 @@ async function run() {
           check(g.r.words.includes(word), "insertion");
         };
         check($("layers").childElementCount === bed - 5, "depth");
+        check(!document.querySelector("#core .earn"), "no seconds without a clock");
         send(fossil);
         check($("core").classList.contains("found"), "fossil");
         const pair = all.find(w => w !== fossil && w !== longest(all) && Math.min(w.length, bed) === Math.min(fossil.length, bed));
@@ -196,9 +266,26 @@ async function run() {
       await page.reload();
       await page.waitForFunction(() => g && g.live);
       assert.equal(await page.evaluate(() => g.r.end), result.end, "Reload keeps earned time");
+      // Each empty layer shows what its first word would add. A fixed clock shows nothing.
+      const labels = await page.evaluate(() => [...$("layers").children].map((row, i) => {
+        const label = row.querySelector(".earn"), n = i + 6;
+        const filled = g.r.words.some(w => Math.min(w.length, g.pz.bed) === n);
+        const box = label?.getBoundingClientRect(), shell = $("ammonite").getBoundingClientRect();
+        return {
+          got: label?.textContent, want: S.bonus && !filled ? `+${n}s` : undefined,
+          fits: !box || box.right <= $("core").getBoundingClientRect().right,
+          // Two pixels of slack: the text box is a little larger than its letters.
+          clear: !box || box.right <= shell.left + 2 || box.bottom <= shell.top + 2 || box.top >= shell.bottom - 2
+        };
+      }));
+      for (const label of labels) {
+        assert.equal(label.got, label.want, rule + " layer label");
+        assert(label.fits && label.clear, "Layer label fits and clears the shell");
+      }
       assert(await page.evaluate(() => +$("secs").textContent <= S.limit + (g.r.extra || 0) && (!S.bonus || +$("secs").textContent > S.limit)), "Clock shows earned time");
       await page.evaluate(() => { cancelAnimationFrame(raf); g.live = false; store.days = {}; save(); });
     }
+    await checkResult(page);
     assert.deepEqual(errors, []);
     console.log("Board checks passed for", count, "puzzles");
   } finally {

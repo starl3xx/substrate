@@ -38,19 +38,22 @@ const digBoard = (() => {
     board.style.setProperty("--rows", rows);
     return palette;
   }
-  function fillTiles(button, n, word, gold = false, count = 0) {
+  // What the first word in an empty layer would earn. Fixed clocks and finished rounds show nothing.
+  const pays = (n) => (S.untimed || S.bonus !== "layer" || g.r.done ? 0 : n);
+  function fillTiles(button, n, word, gold = false, count = 0, seconds = 0) {
     const size = word ? word.length : n;
     // A word beyond bedrock still shows all its letters on the last row.
     button.style.setProperty("--t", Math.min(5.82, (78 - 0.65 * (size - 1)) / size) + "cqw");
     button.style.setProperty("--row-width", Math.min(78, size * 5.82 + (size - 1) * 0.65) + "cqw");
     button.style.setProperty("--letter", Math.min(4.03, 46 / size) + "cqw");
     const tag = el("span", "tag");
-    if (count > 1) tag.append(el("b", "", "+" + (count - 1)));
+    if (count > 1) tag.append(el("b", "", "×" + count));
     button.replaceChildren(el("span", "num", n));
     const text = word ? word.toUpperCase() : "";
     for (let i = 0; i < size; i++)
       button.append(el("span", word ? (gold ? "slot set gold" : "slot set") : "slot", text[i] || ""));
     button.append(tag);
+    if (!word && seconds) button.append(el("span", "earn", "+" + seconds + "s"));
   }
   // Reuse the board for the wide-screen example. Never show the day's answers here.
   function example() {
@@ -61,20 +64,20 @@ const digBoard = (() => {
     layers.replaceChildren();
     for (const [i, band] of palette.entries()) {
       const row = el("div", "layer" + (band <= 3 ? " sand" : ""));
-      fillTiles(row, i + 6, examples[i + 6]);
+      fillTiles(row, i + 6, examples[i + 6], false, 0, i + 6);
       row.classList.toggle("aim", i + 6 === "SUBSTRATE".length);
       layers.append(row);
     }
   }
   function renderLayer(n, word) {
-    const button = layer(n), words = stack(n);
-    fillTiles(button, n, word, word === g.pz.fossil || n === g.pz.bed, words.length);
+    const button = layer(n), words = stack(n), seconds = word ? 0 : pays(n);
+    fillTiles(button, n, word, word === g.pz.fossil || n === g.pz.bed, words.length, seconds);
     button.disabled = words.length < 2;
     const index = words.indexOf(word);
     const note = words.length > 1 ? ", " + (index + 1) + " of " + words.length + ". Show next word" : "";
     button.setAttribute(
       "aria-label",
-      (n === g.pz.bed ? "Bedrock, " : "") + n + " letters, " + (word?.toUpperCase() || "empty") + note
+      (n === g.pz.bed ? "Bedrock, " : "") + n + " letters, " + (word?.toUpperCase() || "empty") + (seconds ? ", earns " + seconds + " seconds" : "") + note
     );
     button.onclick = () => {
       const next = words[(index + 1) % words.length];

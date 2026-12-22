@@ -29,6 +29,15 @@ A day is three words. Each round starts at 45 seconds. The first word in a layer
 - A timed round ends only when the clock runs out. Jake decided against a Done button at bedrock. Only untimed practice has Done.
 - Every layer needs a word most players know, because an unfillable layer wastes their time. `build.py` warns when nothing fits a layer. It can't judge a rare word, so check those by eye. "Words you missed" shows one word for each empty layer first.
 
+## End of a day · 2026-12-22
+
+The flow follows Griddle's `SolveModal`. Each word still ends on its own results screen. After the last one, `summary(true)` shows the day's page with the `#result` popup over it. Closing the popup leaves that page, where "View your result" opens it again and tapping a word looks back at it (`review`).
+
+- Empty layers show what their first word adds, such as `+9s`, only when words earn time. Stacked words show `×2`, so the two can't be confused.
+- `S.marks` holds the Wordmarks a result earned and `store.had` holds every one already announced. `claim()` updates both.
+- Griddle also shows a rank and "faster than X% of solvers". Those need real players, so leave them out until the server exists. Never fill them with made-up numbers.
+- Free players see how many Wordmarks they earned, and Premium names them. Griddle's popup names them for everyone.
+
 ## Puzzles
 
 - `private/` is its own Git repo with the master puzzle list. Commit puzzle changes there, never here. Read its README before editing a puzzle.
@@ -39,6 +48,6 @@ A day is three words. Each round starts at 45 seconds. The first word in a layer
 After building, `node tests/dig.cjs` checks the embedded marks, board and responsive layout with Playwright.
 Use `BROWSER_ENGINE=webkit` for WebKit. Both Chrome and WebKit passed the 42-puzzle local
 build and the six public samples, including resizing during a drop and a timed round.
-All 46 checks in the local private suite passed, including
+All 48 checks in the local private suite passed, including
 daily reload, practice, archive, streaks and Premium. The private suite uses local
 fixtures and is unavailable in a fresh clone.
