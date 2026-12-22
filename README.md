@@ -13,6 +13,10 @@ This is a prototype. It runs in one page, saves progress in the browser, and has
 
 **Bedrock** is the longest word a player could reasonably find, and reaching it earns the full score. Rarer, longer words are allowed but don't score more. Each puzzle also hides a **fossil**, one surprising word picked by hand.
 
+Each accepted word drops into the soil layer for its length. If several words land in the same layer, tap the row marked `+N` to cycle through them. Words at or beyond bedrock share the bottom row. Finding the fossil turns the shell gold.
+
+In practice, choose a timed round or **Untimed practice**. Tap **Hint** for the word length and first new letter, then **Fill in** to try that answer. **Replay drop** repeats the last animation without changing the score. Use **Done** to end an untimed round. Daily and archive rounds have no hints or replay.
+
 ## Run it
 
 You need Python 3.9 or later and nothing else.
@@ -24,7 +28,11 @@ open dist/substrate.html
 
 The first build downloads a 5 MB word-frequency list.
 
-The game's code is in `src/game.html`. The build puts the word list, puzzles and fonts into it. The panel under the start screen has prototype controls: Premium preview, clock length and practice.
+`src/game.html` owns the game rules and screens. The build inlines the board code and styles (`src/dig.js` and `src/dig.css`), soil artwork, icon, wordmark, word list, puzzles and optional fonts into one offline page. The panel under the start screen has prototype controls for Premium, clock length and practice.
+
+The [square soil icon](src/substrate-icon.png) appears on the start screen and serves as the favicon and Apple touch icon. The [tile wordmark](src/substrate-wordmark.png) shows how STATE becomes SUBSTRATE on the start screen and appears in the header on the other screens.
+
+For an optional browser check after building, run `node tests/dig.cjs` with Playwright and Chromium installed. Set `CHROME_CHANNEL=chrome` for Google Chrome or `BROWSER_ENGINE=webkit` for Playwright's WebKit. The test covers portrait and landscape layouts, desktop play, and resizing during a round in an isolated browser session.
 
 ## Puzzles
 

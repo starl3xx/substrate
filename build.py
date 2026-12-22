@@ -43,6 +43,11 @@ for name, weight in (("buch", 400), ("halbfett", 600), ("fett", 800)):
         css += f"@font-face{{font-family:Soehne;font-weight:{weight};src:url(data:font/woff2;base64,{data}) format('woff2')}}\n"
 
 html = (ROOT / "src/game.html").read_text(encoding="utf-8")
+for marker, asset in (("/*DIG_CSS*/", "dig.css"), ("/*DIG_JS*/", "dig.js"), ("<!--SOIL-->", "soil.svg")):
+    html = html.replace(marker, (ROOT / "src" / asset).read_text(encoding="utf-8"))
+for asset in ("substrate-icon.png", "substrate-wordmark.png"):
+    data = base64.b64encode((ROOT / "src" / asset).read_bytes()).decode()
+    html = html.replace(f'"{asset}"', f'"data:image/png;base64,{data}"')
 html = html.replace("/*FONTS*/", css).replace("/*PUZZLES*/[]", json.dumps(out, separators=(",", ":"), ensure_ascii=False))
 page = ROOT / "dist/substrate.html"
 page.parent.mkdir(exist_ok=True)

@@ -1,0 +1,30 @@
+# Substrate shared context
+
+## Approved identity · 2026-12-22
+
+- The square icon is `src/substrate-icon.png` (1024 × 1024). Use the approved SUB / STR / ATE tiles over simplified warm soil for the start header, favicon and Apple touch icon. The earlier blue S icon is retired.
+- The horizontal wordmark is `src/substrate-wordmark.png` (2622 × 324). Keep the S and ATE blue and UBSTR white. It doubles as the STATE example on the start screen and heads play, results and panels. The live rack still uses individual tiles.
+- Both PNGs are source assets. `build.py` embeds them in the offline page. The marks look the same with or without the optional fonts. Keep one accessible Substrate heading and check the full practice label at 320 px.
+
+## Board handoff · 2026-12-22
+
+The approved dig prototype is integrated locally. Read the working tree before editing.
+Multiple agents may be working in this checkout. `CLAUDE.md` imports this file.
+
+- Keep the flat tan-to-brown layers, sparse leaf, mineral and ammonite shapes, and blue controls. The photorealistic artwork and all-blue board were rejected.
+- `src/game.html` owns the clock, answer validation, scoring, saved rounds, input and screen transitions. It calls `digBoard.mount`, `aim` and `drop`. Accept and save the word before animation. Typing continues during a drop.
+- `src/dig.js` draws one layer per length from six to bedrock. Longer words share the last row. Tapping a stack cycles its words. The centered cascade, particles, fossil reveal and optional sound are presentation effects. Reduced motion skips the drop. The shell position never encodes the answer length.
+- `src/soil.svg` supplies the optional bands selected by `terrain()`. `src/dig.css` sizes the board, rack and keyboard. Check the deepest board at 320 × 568 when changing heights.
+- The responsive layout keeps the rack directly above the soil in `#excavation`. Desktop and short landscape screens put the clock and keyboard alongside it. Portrait phones and tablets stack the controls below. Each drop scales from its original board bounds if the viewport changes mid-animation.
+- `digBoard.example()` reuses the board on the wide start screen with fixed public examples. Keep it independent of daily answers. `mount()` moves that same board into play and then results.
+- Hints, fill-in and replay are practice-only. Untimed practice ends with Done. Archive also has a null day, so check `S.arch` when distinguishing it from practice. Preserve daily progress, the clock on reload, and scoring of valid input at the buzzer.
+- `python3 build.py` inlines the assets in `dist/substrate.html`. Edit the sources. Keep `private/`, licensed fonts, and built pages containing answers out of Git.
+
+## Verification
+
+After building, `node tests/dig.cjs` checks the embedded marks, board and responsive layout with Playwright.
+Use `BROWSER_ENGINE=webkit` for WebKit. Both Chrome and WebKit passed the 42-puzzle local
+build and the six public samples, including resizing during a drop and a timed round.
+All 46 checks in the local private suite passed, including
+daily reload, practice, archive, streaks and Premium. The private suite uses local
+fixtures and is unavailable in a fresh clone.
