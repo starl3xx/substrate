@@ -151,6 +151,47 @@ async function run() {
     await checkLayout(page, 390, 844, false);
     assert.equal(await page.evaluate(() => g.r.end), deadline);
     assert(await page.isHidden("#hint") && await page.isHidden("#replay") && await page.isHidden("#done"));
+
+    // Extra time: each new word moves the deadline once, and a reload keeps it.
+    await page.evaluate(() => { store.days = {}; save(); });
+    for (const rule of ["layer", "none"]) {  // "none" is a day saved before words earned time.
+      await page.reload();
+      await page.click("#go");
+      await page.waitForFunction(() => g.live);
+      if (rule === "none") await page.evaluate(() => { delete S.bonus; delete g.r.began; delete g.r.extra; keep(); });
+      const result = await page.evaluate(() => {
+        const { bed, all } = g.pz, seen = new Set(), out = { got: [], want: [] };
+        const send = w => { g.typed = w.slice(g.pre.length, w.length - g.suf.length).toUpperCase(); submit(); };
+        const layer = w => Math.min(w.length, bed);
+        const first = all[0], twin = all.find(w => w !== first && layer(w) === layer(first));
+        const words = [first, twin, all.find(w => layer(w) !== layer(first)), longest(all)].filter(Boolean);
+        for (const w of new Set(words)) {
+          const end = g.r.end;
+          send(w);
+          out.got.push((g.r.end - end) / 1000);
+          out.want.push(!S.bonus ? 0 : seen.has(layer(w)) ? 2 : layer(w));
+          seen.add(layer(w));
+        }
+        const end = g.r.end;
+        send(first);
+        g.typed = "QQQ"; submit(); g.typed = "";
+        out.unchanged = g.r.end === end;
+        out.limit = (g.r.end - beganAt(g.r)) / 1000 === S.limit + (g.r.extra || 0);
+        out.time = g.r.at >= 0 && g.r.at < 5000;
+        out.shown = +$("secs").textContent;
+        out.end = end;
+        return out;
+      });
+      assert.deepEqual(result.got, result.want, rule + " rule");
+      assert(result.unchanged && result.limit && result.time, rule + " bookkeeping");
+      await page.setViewportSize({width: 320, height: 568});
+      await checkLayout(page, 320, 568, false);
+      await page.reload();
+      await page.waitForFunction(() => g && g.live);
+      assert.equal(await page.evaluate(() => g.r.end), result.end, "Reload keeps earned time");
+      assert(await page.evaluate(() => +$("secs").textContent <= S.limit + (g.r.extra || 0) && (!S.bonus || +$("secs").textContent > S.limit)), "Clock shows earned time");
+      await page.evaluate(() => { cancelAnimationFrame(raf); g.live = false; store.days = {}; save(); });
+    }
     assert.deepEqual(errors, []);
     console.log("Board checks passed for", count, "puzzles");
   } finally {

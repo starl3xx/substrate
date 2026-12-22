@@ -64,6 +64,7 @@ p{margin:0 0 12px;text-wrap:pretty}
 .track{flex:1;height:8px;border-radius:4px;background:var(--surface);overflow:hidden}
 #fill{height:100%;border-radius:4px;background:var(--accent);transform-origin:left}
 #secs{font-weight:800;font-size:22px;min-width:1.4em;text-align:right;font-variant-numeric:tabular-nums}
+.time{position:relative}#gain{position:absolute;right:calc(100% + 4px);top:50%;margin-top:-13px;padding:0 9px;border-radius:13px;font-size:15px;line-height:26px;font-weight:800;white-space:nowrap;background:var(--accent);color:#fff;opacity:0;pointer-events:none}
 .late #fill{background:var(--danger)}.late #secs{color:var(--danger)}
 
 /* keys */
@@ -134,6 +135,7 @@ tr.me td{font-weight:800;color:var(--accent-text)}
     </div>
     <div class="intro">
       <p>Enter as many words as you like. Your longest one counts. Reach the bottom layer, bedrock, for the full score.</p>
+      <p>Words earn time. The first word in a layer adds that layer’s number in seconds. Any other word adds 2.</p>
       <p>Each puzzle also hides a fossil: one surprising word, picked by hand.</p>
       <button class="primary" id="go"></button>
       <p class="soft" id="gonote"></p>
@@ -144,7 +146,7 @@ tr.me td{font-weight:800;color:var(--accent-text)}
   <section id="play" hidden>
     <div class="clock" id="clock">
       <span id="freeLabel" hidden>Untimed</span>
-      <div class="track"><div id="fill"></div></div><div id="secs" role="timer"></div>
+      <div class="track"><div id="fill"></div></div><div class="time"><div id="secs" role="timer"></div><span id="gain" aria-hidden="true"></span></div>
       <button class="digAction" id="sound" aria-pressed="false">Sound off</button>
       <button class="digAction" id="done" hidden>Done</button>
     </div>
@@ -219,8 +221,12 @@ const PUZZLES = /*PUZZLES*/[];
 const $ = id => document.getElementById(id);
 const KEY = "substrate-prototype-v2", INTRO = 1150;
 // Storage can be blocked (private window, embedded frame): the game still plays, without a streak.
-let store = {days:{}, arch:{}, fmt:3, limit:20, premium:null, shared:false};
-try { store = {...store, ...JSON.parse(localStorage.getItem(KEY) || "{}")}; } catch {}
+let store = {days:{}, arch:{}, fmt:3, limit:30, bonus:"layer", premium:null, shared:false};
+try {
+  const saved = JSON.parse(localStorage.getItem(KEY) || "{}");
+  if (!saved.bonus) delete saved.limit;  // Saved before words could earn time: start from the new clock.
+  store = {...store, ...saved};
+} catch {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch {} };
 
 const dayNow = () => { const d = new Date(); return Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(2026,11,22)) / 864e5); };
@@ -231,7 +237,7 @@ const longest = words => words.reduce((a,b) => b.length > a.length ? b : a, "");
 const points = r => Math.min(longest(r.words).length, PUZZLES[r.i].bed);
 const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
 
-let S = null;  // one sitting: {day|null, limit, cur, rounds:[{i, end, words, done}]}
+let S = null;  // one sitting: {day|null, limit, bonus, cur, rounds:[{i, began, end, extra, words, done}]}
 let g = null;  // the round on screen: {r, pz, pre, suf, set, typed, live}
 let raf = 0;
 
@@ -253,9 +259,27 @@ function home(){
   digBoard.example();
   const d = store.days[dayNow()], n = +store.fmt;
   $("go").textContent = finished(d) ? "See today’s result" : d ? "Carry on" : "Play today’s " + (n > 1 ? "words" : "word");
-  $("gonote").textContent = finished(d) ? "You’ve played today. Practice is below." : `${n > 1 ? "Three words" : "One word"}, ${store.limit} seconds${n > 1 ? " each" : ""}, once a day.`;
+  $("gonote").textContent = finished(d) ? "You’ve played today. Practice is below." : `${n > 1 ? "Three words" : "One word"}, ${store.limit} seconds${n > 1 ? " each" : ""} to start, once a day.`;
 }
-function sitting(day, ids){ return {day, limit: +store.limit, cur: 0, rounds: ids.map(i => ({i, end: 0, words: [], done: false}))}; }
+function sitting(day, ids){ return {day, limit: +store.limit, bonus: "layer", cur: 0, rounds: ids.map(i => ({i, end: 0, extra: 0, words: [], done: false}))}; }
+
+// Extra time: a layer's number in seconds for the first word in it, 2 for any other word.
+// Sittings saved before words could earn time have no bonus and keep their fixed clock.
+function secondsFor(w){
+  if (S.untimed || S.bonus !== "layer") return 0;
+  const depth = x => Math.min(x.length, g.pz.bed);
+  return g.r.words.some(x => depth(x) === depth(w)) ? 2 : depth(w);
+}
+// Rounds saved before words could earn time have no start, only a fixed length.
+const beganAt = r => r.began ?? r.end - S.limit * 1000;
+function addTime(seconds){
+  const r = g.r; r.end += seconds * 1000; r.extra = (r.extra || 0) + seconds; barFrom();
+  const chip = $("gain"), still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  chip.textContent = "+" + seconds; chip.getAnimations().forEach(a => a.cancel());
+  chip.animate([{opacity:0, translate: still ? "none" : "0 8px"}, {opacity:1, translate:"none", offset:.15}, {opacity:1, translate:"none", offset:.75}, {opacity:0, translate: still ? "none" : "0 -8px"}], 1100);
+}
+// The bar is full at the starting time, or at whatever is left when that is more.
+const barFrom = () => { g.full = Math.max(S.limit * 1000, g.r.end - Date.now()); };
 
 function load(){
   const r = S.rounds[S.cur], pz = PUZZLES[r.i];
@@ -267,17 +291,18 @@ function begin(){
   digBoard.mount();
   $("word").style.setProperty("--n", 5); $("tiles").replaceChildren(...[...g.pz.seed].map((c,i) => tile(c, i === g.pz.cut ? "fall" : "")));
   // The clock is set before the word shows, so a reload can't buy thinking time.
-  g.r.end = S.untimed ? Infinity : Date.now() + INTRO + S.limit * 1000; keep();
+  g.r.began = Date.now() + INTRO;
+  g.r.end = S.untimed ? Infinity : g.r.began + S.limit * 1000; keep();
   const mine = g; setTimeout(() => { if (g === mine) start(); }, INTRO);
 }
-function start(){ g.live = true; drawWord(); tick(); }
+function start(){ g.live = true; barFrom(); drawWord(); tick(); }
 
 function tick(){
   if (!g || !g.live || S.untimed) return;
   const left = g.r.end - Date.now();
   if (left <= 0) return finish(true);
-  $("fill").style.transform = `scaleX(${Math.min(1, left / (S.limit * 1000))})`;
-  $("secs").textContent = Math.min(S.limit, Math.ceil(left / 1000));
+  $("fill").style.transform = `scaleX(${Math.min(1, left / g.full)})`;
+  $("secs").textContent = Math.min(S.limit + (g.r.extra || 0), Math.ceil(left / 1000));
   $("clock").classList.toggle("late", left <= 5000);
   raf = requestAnimationFrame(tick);
 }
@@ -315,11 +340,13 @@ function submit(){
   if (!w) return reject(g.typed.length < 2 ? "Add at least two letters" : "Not in the word list");
   g.typed = "";
   if (words.includes(w)){ drawWord(); return say("You already have " + w.toUpperCase()); }
-  const before = longest(words).length;
+  const before = longest(words).length, seconds = secondsFor(w);
   words.push(w);
-  if (!S.untimed && w.length > before) g.r.at = S.limit * 1000 - (g.r.end - Date.now());
+  if (!S.untimed && w.length > before) g.r.at = Date.now() - beganAt(g.r);
+  if (seconds) addTime(seconds);
   keep();
-  say(w === g.pz.fossil ? "You found the fossil" : w.length >= g.pz.bed ? `${w.length} letters. That’s bedrock.` : w.length > before || before >= g.pz.bed ? `${w.length} letters` : `${w.length} letters. Go longer.`, "good");
+  const earned = seconds ? ` +${seconds} seconds.` : "";
+  say(w === g.pz.fossil ? `You found the fossil${earned && "." + earned}` : w.length >= g.pz.bed ? `${w.length} letters. That’s bedrock.${earned}` : earned ? `${w.length} letters.${earned}` : w.length > before || before >= g.pz.bed ? `${w.length} letters` : `${w.length} letters. Go longer.`, "good");
   digBoard.drop(w);
 }
 function press(k){
@@ -334,7 +361,7 @@ function press(k){
 function finish(timeUp){
   cancelAnimationFrame(raf); g.live = false;
   // A finished word left on the tiles at the buzzer still counts.
-  if (timeUp){ const w = g.typed && read(); if (w && !g.r.words.includes(w)){ if (w.length > longest(g.r.words).length) g.r.at = S.limit * 1000; g.r.words.push(w); g.r.photo = true; } }
+  if (timeUp){ const w = g.typed && read(); if (w && !g.r.words.includes(w)){ if (w.length > longest(g.r.words).length) g.r.at = g.r.end - beganAt(g.r); g.r.words.push(w); g.r.photo = true; } }
   g.r.done = true; keep(); roundResult(); $("verdict").focus({preventScroll:true});
 }
 function roundResult(){
@@ -342,7 +369,7 @@ function roundResult(){
   const {bed, common, fossil, fact, seed, cut} = g.pz, words = g.r.words, best = longest(words);
   $("verdict").textContent = best ? best.toUpperCase() : "No words this time";
   $("verdict").style.fontSize = best.length > 14 ? "22px" : best.length > 11 ? "27px" : "";
-  $("detail").textContent = !best ? `${seed} lost its ${seed[cut]}. Bedrock was ${bed} letters.` : `${best.length} letters. ` + (best.length > bed ? "Past bedrock, for the full score." : best.length === bed ? "That’s bedrock, the full score." : `Bedrock was ${bed}.`);
+  $("detail").textContent = !best ? `${seed} lost its ${seed[cut]}. Bedrock was ${bed} letters.` : `${best.length} letters. ` + (best.length > bed ? "Past bedrock, for the full score." : best.length === bed ? "That’s bedrock, the full score." : `Bedrock was ${bed}.`) + (g.r.extra ? ` You earned ${g.r.extra} extra seconds.` : "");
   digBoard.mount(true);
   const found = words.includes(fossil);
   $("fossil").classList.toggle("found", found);
@@ -426,7 +453,7 @@ function options(){
   $("pick").replaceChildren(...out); $("fmt").value = store.fmt; $("limit").value = store.limit;
 }
 const refresh = () => { save(); if (!$("start").hidden) home(); };
-$("fmt").onchange = e => { store.fmt = +e.target.value; store.limit = store.fmt === 3 ? 20 : 30; options(); refresh(); };
+$("fmt").onchange = e => { store.fmt = +e.target.value; options(); refresh(); };
 $("limit").onchange = e => { store.limit = +e.target.value; refresh(); };
 function startPractice(untimed){
   const p = $("pick");

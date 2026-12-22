@@ -8,7 +8,7 @@ This is a prototype. It runs in one page, saves progress in the browser, and has
 
 1. You see a five-letter word. One letter falls out: STATE becomes S_ATE.
 2. Replace the missing letter with two or more letters. The other four stay where they are. SUBSTRATE works.
-3. Enter as many words as you like in 20 seconds. Your longest one counts.
+3. Enter as many words as you like. The clock starts at 30 seconds and new words add time: the first word in a layer adds that layer's number in seconds, and any other adds 2. Your longest one counts.
 4. A day is three words, and everyone gets the same three.
 
 **Bedrock** is the longest word a player could reasonably find, and reaching it earns the full score. Rarer, longer words are allowed but don't score more. Each puzzle also hides a **fossil**, one surprising word picked by hand.

@@ -20,6 +20,13 @@ Multiple agents may be working in this checkout. `CLAUDE.md` imports this file.
 - Hints, fill-in and replay are practice-only. Untimed practice ends with Done. Archive also has a null day, so check `S.arch` when distinguishing it from practice. Preserve daily progress, the clock on reload, and scoring of valid input at the buzzer.
 - `python3 build.py` inlines the assets in `dist/substrate.html`. Edit the sources. Keep `private/`, licensed fonts, and built pages containing answers out of Git.
 
+## Earned time · approved 2026-12-22
+
+A day is three words. Each round starts at 30 seconds. The first word in a layer adds that layer's number in seconds, and any other new word adds 2. Jake played and approved this. Time per word or per letter was dropped: some puzzles accept over 200 words, so a fast player's round would hardly end.
+
+- `secondsFor()` holds the rule. `submit()` adds the time before saving, so a reload keeps it. Repeats, rejected words and the word scored at the buzzer earn nothing.
+- Each sitting is saved with `S.bonus`. Older saves lack it and keep a fixed clock. `g.r.began` is when the round started, and time used is measured from it because the deadline moves.
+
 ## Verification
 
 After building, `node tests/dig.cjs` checks the embedded marks, board and responsive layout with Playwright.

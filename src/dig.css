@@ -242,7 +242,7 @@
   font-size: clamp(12px, 3.8vw, 15px);
 }
 #clock.free .track,
-#clock.free #secs {
+#clock.free .time {
   display: none;
 }
 #clock.free #sound {
