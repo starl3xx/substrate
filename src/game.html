@@ -261,18 +261,21 @@ const PUZZLES = /*PUZZLES*/[];
 const $ = id => document.getElementById(id);
 // The phone test keeps its own progress, because its puzzles differ and both pages can share storage.
 const PHONE = false, SAVED = "substrate-prototype-v2", KEY = PHONE ? "substrate-phone-test" : SAVED, INTRO = 1150;
+// What a saved round needs to match for its result to still make sense.
+const stamp = i => { const {seed, cut, bed, magma} = PUZZLES[i]; return {seed, cut, bed, magma}; };
 // Storage can be blocked (private window, embedded frame): the game still plays, without a streak.
 let store = {days:{}, arch:{}, fmt:3, limit:45, start:45, premium:null, shared:false};
 try {
   const saved = JSON.parse(localStorage.getItem(KEY) || localStorage.getItem(SAVED) || "{}");
   if (saved.start !== store.start){ delete saved.limit; delete saved.start; }  // The standard clock changed since this was saved.
   store = {...store, ...saved};
-  // A result can't be shown once its puzzle has been replaced or its depths have changed. Older rounds saved only their words.
-  const stale = (r, pz) => !pz || ["seed", "cut", "bed", "magma"].some(k => k in r && r[k] !== pz[k]) || r.words.some(w => !pz.all.includes(w));
+  // A result can't be shown once its puzzle has been replaced or its depths have changed. Older rounds saved only their words, so they get the rest now.
+  const stale = (r, pz) => !pz || Object.entries(stamp(r.i)).some(([k, v]) => k in r && r[k] !== v) || r.words.some(w => !pz.all.includes(w));
   for (const kept of [store.days, store.arch]) for (const d in kept)
-    if (kept[d].rounds.some(r => stale(r, PUZZLES[r.i]))) delete kept[d];
+    if (kept[d].rounds.some(r => stale(r, PUZZLES[r.i]))) delete kept[d]; else for (const r of kept[d].rounds) Object.assign(r, stamp(r.i));
 } catch {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch {} };
+save();
 
 const dayNow = () => { const d = new Date(); return Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(2026,11,22)) / 864e5); };
 const DAYS = PUZZLES.length / 3;
@@ -313,7 +316,7 @@ function home(){
   $("gonote").textContent = finished(d) ? "You’ve played today. Next words in " : `${n > 1 ? "Three words" : "One word"}, ${store.limit} seconds${n > 1 ? " each" : ""} to start, once a day.`;
   if (finished(d)){ $("gonote").append(el("span", "next")); clock(); }
 }
-function sitting(day, ids){ return {day, limit: +store.limit, bonus: "layer", cur: 0, rounds: ids.map(i => { const {seed, cut, bed, magma} = PUZZLES[i]; return {i, seed, cut, bed, magma, end: 0, extra: 0, words: [], done: false}; })}; }
+function sitting(day, ids){ return {day, limit: +store.limit, bonus: "layer", cur: 0, rounds: ids.map(i => ({i, ...stamp(i), end: 0, extra: 0, words: [], done: false}))}; }
 
 // Extra time: a layer's number in seconds for the first word in it, 2 for any other word.
 // Magma has no number, so its first word earns its own length.

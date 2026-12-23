@@ -187,6 +187,11 @@ async function checkWords(page) {
   await page.reload();
   assert(empty && await page.evaluate(() => Object.keys(store.days).join() === String(dayNow())), "An empty round is dropped with its puzzle");
 
+  // Older rounds get the same record on their first load, so later changes to the puzzle are caught.
+  await page.evaluate(() => { for (const r of store.days[dayNow()].rounds) for (const k of ["seed", "cut", "bed", "magma"]) delete r[k]; save(); });
+  await page.reload();
+  assert(await page.evaluate(() => JSON.parse(localStorage.getItem(KEY)).days[dayNow()].rounds.every(r => ["seed", "cut", "bed", "magma"].every(k => r[k] === PUZZLES[r.i][k]))), "Older rounds are brought up to date");
+
   // The phone test keeps its own progress. It starts from the shared copy and never writes to it.
   const phone = await page.evaluate(() => PHONE);
   assert.equal(phone, (await page.locator('meta[name="robots"][content="noindex"]').count()) === 1, "Only the phone test has its own progress");
