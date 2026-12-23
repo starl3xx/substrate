@@ -357,7 +357,7 @@ const digBoard = (() => {
   }
   function cancelDigs() {
     clearTimeout(revealTimer);
-    clearTimeout(breakTimer);
+    drain();
     cancelAnimationFrame(drawing);
     active = [];
     drawing = 0;
@@ -365,26 +365,77 @@ const digBoard = (() => {
     for (const el of [$("tiles"), rock, $("msg"), bed, board, $("boom")])
       el.getAnimations().forEach((a) => a.cancel());
   }
-  // The rarest moment in the game: bedrock cracks, the board jolts and embers fly.
-  function breakThrough(d, travel, speed, fx) {
-    const at = travel - 90,
-      { width, height } = d.bounds;
+  // The rarest moment in the game. As the word falls, magma wells up from the bottom of the window
+  // to the magma row. Then the magma outside the board fades and leaves the board behind.
+  let flood;
+  function drain() {
     clearTimeout(breakTimer);
-    // A second word finds the magma already open.
-    if (!board.classList.contains("molten")) breakTimer = setTimeout(() => board.classList.add("molten"), at * speed);
+    flood?.remove();
+    flood = null;
+    board.classList.remove("flooding");
+  }
+  // The flood is measured for one window size. If that changes, end it early.
+  addEventListener("resize", () => {
+    if (!flood) return;
+    drain();
+    board.classList.toggle("molten", hitMagma(g.r));
+  });
+  function pour(line, rise, hold, fade, at) {
+    drain();
+    const box = board.getBoundingClientRect(),
+      width = document.documentElement.clientWidth,
+      unit = line.height / 41, // One unit of the soil artwork, so both surfaces match.
+      head = 40,
+      height = innerHeight - line.top + head;
+    flood = el("div");
+    flood.id = "flood";
+    flood.style.cssText = `left:${-box.left}px;top:${line.top - box.top - head}px;width:${width}px;height:${height}px`;
+    const lava = el("div"), wave = 220 * unit;
+    for (const [y, swell, drift] of [[-4, 5, -0.6], [2, 5, 0.8], [12, 4, -1]]) {
+      // Each surface is a row of waves, wide enough to drift by one without showing an end.
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"), path = document.createElementNS(svg.namespaceURI, "path");
+      let d = `M${-wave} ${head + y * unit}`;
+      for (let x = -wave; x < width + wave; x += wave) d += `q${wave / 4} ${-swell * unit} ${wave / 2} 0t${wave / 2} 0`;
+      path.setAttribute("d", d + `V${height + 20}H${-wave}Z`);
+      svg.append(path);
+      lava.append(svg);
+      motion(path, [{ transform: "none" }, { transform: `translateX(${drift * wave}px)` }], at + rise + hold + fade);
+    }
+    flood.append(lava);
+    rock.after(flood);
+    board.classList.add("flooding");
+    lava.animate(
+      [
+        { transform: `translateY(${height}px)`, easing: "cubic-bezier(.3,.1,.3,1)" },
+        { transform: "translateY(-9px)", offset: 0.82, easing: "ease-in-out" },
+        { transform: "none" }
+      ],
+      { duration: rise, delay: at, fill: "backwards" }
+    );
+    const last = flood.animate([{ opacity: 1 }, { opacity: 0 }], { duration: fade, delay: at + rise + hold, easing: "ease-in-out", fill: "forwards" });
+    const mine = flood;
+    last.onfinish = () => { if (flood === mine) drain(); };
+    // The board's own magma appears while the flood covers it.
+    breakTimer = setTimeout(() => board.classList.add("molten"), at + rise);
+  }
+  function breakThrough(d, travel, speed, fx) {
+    const at = travel - 60, // The surface arrives just before the word does.
+      { width, height } = d.bounds;
+    pour(bed.getBoundingClientRect(), 620, 380, 900, at * speed - 620);
     navigator.vibrate?.([0, at * speed, 60, 40, 180]);
-    const shake = [0, -7, 6, -5, 5, -3, 3, -1, 0].map((x, i) => ({ transform: `translate(${x}px, ${i % 2 ? 4 : 0}px)` }));
-    fx(board, shake, 620, at);
+    const jolt = [0, -7, 6, -5, 5, -3, 3, -1, 0].map((x, i) => [x, i % 2 ? 4 : 0]);
+    fx(board, jolt.map(([x, y]) => ({ transform: `translate(${x}px, ${y}px)` })), 560, at);
+    fx(flood, jolt.map(([x, y]) => ({ transform: `translate(${-x}px, ${-y}px)` })), 560, at); // Only the board shakes.
     fx(
       $("boom"),
       [
-        { opacity: 0, transform: "scale(.5)" },
-        { opacity: 1, transform: "scale(1.12)", offset: 0.13 },
-        { opacity: 1, transform: "scale(1)", offset: 0.2 },
-        { opacity: 1, transform: "scale(1.03)", offset: 0.75 },
-        { opacity: 0, transform: "scale(1.15)" }
+        { opacity: 0, transform: "translateY(60%) scale(.7)" },
+        { opacity: 1, transform: "translateY(-6%) scale(1.06)", offset: 0.16 },
+        { opacity: 1, transform: "none", offset: 0.26 },
+        { opacity: 1, transform: "none", offset: 0.75 },
+        { opacity: 0, transform: "translateY(-25%)" }
       ],
-      1700,
+      1500,
       at + 60
     );
     for (let i = 0; i < 90; i++) {
@@ -428,8 +479,8 @@ const digBoard = (() => {
     const b = fitCanvas(),
       slots = [...r.querySelectorAll(".slot")],
       font = getComputedStyle(r).fontFamily;
-    // The fall to magma pauses at bedrock before it gives way.
-    const travel = 308 + 46 * (n - 6) + (deep ? 160 : 0),
+    // The fall to magma is slower, so the flood has time to rise and meet the word.
+    const travel = 308 + 46 * (n - 6) + (deep ? 480 : 0),
       mid = (slots.length - 1) / 2,
       lagStep = Math.min(34, 155 / mid);
     if (reveal) {

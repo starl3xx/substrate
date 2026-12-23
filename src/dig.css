@@ -168,14 +168,46 @@
 .molten #magma {
   opacity: 1;
 }
-@media (prefers-reduced-motion: no-preference) {
-  #magma path {
-    transform: translateY(46px);
-    transition: transform 0.5s cubic-bezier(0.17, 0.89, 0.27, 1.13);
-  }
-  .molten #magma path {
-    transform: none;
-  }
+/* The flood spans the window. It sits over the soil and under the letters. */
+#core.flooding {
+  z-index: 5;
+}
+#flood {
+  position: absolute;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+#flood div,
+#flood svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#flood svg {
+  overflow: visible;
+  fill: #8f2413;
+}
+#flood svg:nth-child(2) {
+  fill: #d9441a;
+}
+#flood svg:nth-child(3) {
+  fill: #f47a1f;
+}
+/* Deeper lava is darker. The top stays plain, to match the magma on the board. */
+#flood div::after {
+  content: "";
+  position: absolute;
+  inset: 110px 0 -20px;
+  background: linear-gradient(#d9441a00, #d9441a 45%, #8f2413);
+}
+/* The lava covers the bedrock label as it arrives. */
+.flooding .bed > span,
+.flooding .bed:before,
+.flooding .bed:after {
+  opacity: 0;
+  transition: opacity 0.15s 0.35s;
 }
 .molten .bed > span,
 .molten .bed:before,
@@ -210,13 +242,13 @@
   place-items: center;
   pointer-events: none;
   opacity: 0;
-  font-size: 22cqw;
+  font-size: 10cqw;
   font-weight: 800;
-  letter-spacing: -0.04em;
+  letter-spacing: 0.02em;
   color: #fff1b8;
-  -webkit-text-stroke: 1.6cqw #8f2413;
+  -webkit-text-stroke: 1cqw #8f2413;
   paint-order: stroke fill;
-  filter: drop-shadow(0 1cqw 0 #d9441a) drop-shadow(0 0 5cqw #f47a1f);
+  filter: drop-shadow(0 0.5cqw 0 #d9441a) drop-shadow(0 0 3cqw #f47a1f);
 }
 
 #layers {

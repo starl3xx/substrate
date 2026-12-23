@@ -116,6 +116,30 @@ async function checkResult(page) {
   await page.evaluate(() => { store.days = {}; store.premium = null; save(); });
 }
 
+// Magma floods the window from the bottom, never blocks the keys, then leaves only the board's own row.
+async function checkFlood(page) {
+  await page.setViewportSize({width: 390, height: 844});
+  for (const resize of [false, true]) {
+    await page.evaluate(() => { S = sitting(null, [0]); begin(); });
+    await page.waitForFunction(() => g && g.live);
+    const at = await page.evaluate(() => {
+      const w = longest(g.pz.all);
+      g.typed = w.slice(g.pre.length, w.length - g.suf.length).toUpperCase();
+      submit();
+      const flood = $("flood").getBoundingClientRect(), row = document.querySelector("#core .bed").getBoundingClientRect(), key = document.querySelector(".key").getBoundingClientRect();
+      return {
+        spans: Math.abs(flood.left) < 1 && Math.abs(flood.right - document.documentElement.clientWidth) < 1 && Math.abs(flood.bottom - innerHeight) < 1,
+        starts: flood.top < row.top, scrolls: document.documentElement.scrollWidth > innerWidth || document.documentElement.scrollHeight > innerHeight,
+        keys: document.elementFromPoint(key.left + 5, key.top + 5).className
+      };
+    });
+    assert.deepEqual(at, {spans: true, starts: true, scrolls: false, keys: "key"}, "Flood fills the window and leaves the keys working");
+    if (resize) await page.setViewportSize({width: 844, height: 390});
+    await page.waitForFunction(() => !$("flood") && $("core").classList.contains("molten") && !$("core").classList.contains("flooding"), null, {timeout: 5000});
+  }
+  await page.evaluate(() => { cancelAnimationFrame(raf); g.live = false; });
+}
+
 async function run() {
   const browser = process.env.BROWSER_ENGINE === "webkit"
     ? await webkit.launch()
@@ -138,6 +162,14 @@ async function run() {
       const c = $("dig");
       return c.getContext("2d").getImageData(0, 0, c.width, c.height).data.some(x => x);
     }, null, { timeout: 2000 });
+    await checkFlood(page);
+    await page.setViewportSize({width: 320, height: 568});
+    await page.reload();
+    await page.click("#untimed");
+    await page.waitForFunction(() => g.live);
+    await page.click("#hint");
+    await page.click("#hint");
+    await page.keyboard.press("Enter");
     const before = await page.evaluate(() => JSON.stringify(g.r));
     await page.click("#replay");
     await checkLayout(page, 1440, 900, true);
