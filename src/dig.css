@@ -168,6 +168,33 @@
 .molten #magma {
   opacity: 1;
 }
+/* Settled magma keeps moving, slowly. Each surface drifts by exactly one wave, so the loop has no seam. */
+@media (prefers-reduced-motion: no-preference) {
+  .molten #magma > path {
+    animation: drift 20s linear infinite;
+  }
+  .molten #magma > path:nth-child(2) {
+    animation-duration: 15s;
+    animation-direction: reverse;
+  }
+  .molten #magma > path:nth-child(3) {
+    animation-duration: 25s;
+  }
+  .molten #magma > g {
+    animation: glow 4s ease-in-out infinite alternate;
+  }
+}
+@keyframes drift {
+  to {
+    transform: translateX(-220px);
+  }
+}
+@keyframes glow {
+  to {
+    opacity: 0.35;
+    transform: translateX(5px);
+  }
+}
 /* The flood spans the window. It sits over the soil and under the letters. */
 #core.flooding {
   z-index: 5;

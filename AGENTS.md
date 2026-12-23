@@ -30,7 +30,7 @@ The score is the number of layers filled, such as `14 of 17 layers`. Jake chose 
 - Set bedrock as deep as well-known words can fill every layer, up to 13. Eight layers is the most a 320 × 568 screen fits. A flat share of all words doesn't work, because the longest are mostly technical.
 - Someone should be able to know at least one magma word. Replace a puzzle whose magma is all obscure or too easy.
 - Nothing during play hints at magma until a word reaches it. Results always name the magma words.
-- `breakThrough()` in `src/dig.js` is the big moment. Keep it for magma alone. Lava rises from the bottom of the window to the magma row, meets the falling word, then fades outside the board. It covers the keys for about a second but never blocks them. Jake found the word MAGMA too big at first, so keep it small.
+- `breakThrough()` in `src/dig.js` is the big moment. Keep it for magma alone. Lava rises from the bottom of the window to the magma row, meets the falling word, then fades outside the board. It covers the keys for about a second but never blocks them. Jake found the word MAGMA too big at first, so keep it small. Settled magma keeps a slow drift, except with reduced motion.
 
 ## Earned time · approved 2026-12-22
 
@@ -48,7 +48,7 @@ The flow follows Griddle's `SolveModal`. Each word still ends on its own results
 - Empty layers show what their first word adds, such as `+9s`, only when words earn time. Stacked words show `×2`, so the two can't be confused.
 - `S.marks` holds the Wordmarks a result earned and `store.had` holds every one already announced. `claim()` updates both.
 - Griddle also shows a rank and "faster than X% of solvers". Those need real players, so leave them out until the server exists. Never fill them with made-up numbers.
-- Free players see how many Wordmarks they earned, and Premium names them. Griddle's popup names them for everyone.
+- Free players see their first Wordmark, Groundwork, and the rest are blurred, in the popup and on the Wordmarks page. Jake chose this. `locked()` never puts a hidden name in the page. Griddle's popup names them for everyone.
 
 ## Puzzles
 

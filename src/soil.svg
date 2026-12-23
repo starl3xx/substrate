@@ -60,11 +60,11 @@
     <path fill="#80583d" d="M20 323l21 -3 10 -5 22 4 21 -1 -23 4 -19 -3 -9 4zM350 322l30 -7 11 1 22 -6 23 0 -23 3 -21 6 -12 -1Z"/>
     </g>
   </g>
-  <!-- Hidden until a word breaks through bedrock. -->
+  <!-- Hidden until a word breaks through bedrock. The waves repeat every 220 units, so they can drift forever. -->
   <g id="magma">
-    <path fill="#8f2413" d="M0 -4C34 -9 58 2 96 -3S160 -8 205 -2S282 -9 326 -3S396 1 440 -6V46H0Z"/>
-    <path fill="#d9441a" d="M0 2C40 -3 66 7 110 2S178 -2 222 4S300 -3 344 3S404 6 440 0V46H0Z"/>
-    <path fill="#f47a1f" d="M0 12C44 6 74 17 122 12S196 8 236 14S318 7 356 13S410 16 440 10V46H0Z"/>
+    <path fill="#8f2413" d="M-220 -4q55 -5 110 0t110 0t110 0t110 0t110 0t110 0t110 0t110 0V46H-220Z"/>
+    <path fill="#d9441a" d="M-220 2q55 -5 110 0t110 0t110 0t110 0t110 0t110 0t110 0t110 0V46H-220Z"/>
+    <path fill="#f47a1f" d="M-220 12q55 -4 110 0t110 0t110 0t110 0t110 0t110 0t110 0t110 0V46H-220Z"/>
     <g fill="#ffb347"><path d="M4 31q7 -5 17 -3q-7 5 -17 3M414 25q7 -5 18 -3q-7 5 -18 3M402 37q6 -4 14 -2q-5 4 -14 2"/></g>
   </g>
 </svg>

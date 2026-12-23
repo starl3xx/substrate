@@ -129,7 +129,9 @@ dialog::backdrop{background:#0008}
 #result h2{margin:0 0 6px;outline:0}#result p{margin:0 0 6px}
 #score{font-weight:600;font-size:18px}#score b{font-size:52px;line-height:1.05;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 #news{margin:16px 0}#news .marks{display:flex;flex-wrap:wrap;justify-content:center;margin:0}#news .marks li{width:104px}
-#news h3{font-size:14px;color:var(--text-soft)}#news>p{padding:12px 16px 0;border-radius:12px 12px 0 0;margin:0;background:var(--surface)}#news>.link{width:100%;border-radius:0 0 12px 12px;background:var(--surface)}
+#news h3{font-size:14px;color:var(--text-soft)}#news>.link{margin-top:4px}
+.locked :is(b,span){filter:blur(5px);user-select:none;-webkit-user-select:none}.locked i s{text-decoration:none;filter:blur(5px)}
+.locked em{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.marks li{position:relative}
 .pill{display:inline-block;padding:5px 14px;border-radius:16px;background:light-dark(#fff3d6,#59431a);color:light-dark(#7a4a05,#ffdf9a);font-size:14px;font-weight:600}
 #runs{margin:14px 0}#runs p:not(.pill){font-size:15px;color:var(--text-soft)}
 .another{display:block;width:100%;margin:16px 0 10px;padding:12px 16px;text-align:left}.another span{display:block;font-size:14px;font-weight:400;color:var(--text-soft)}.another b{color:var(--accent-text);font-weight:600}
@@ -596,12 +598,19 @@ function badge([n, e, d], got, note = got ? "Earned: " : ""){
   const li = el("li", got ? "got" : ""), i = el("i", "", e); i.setAttribute("aria-hidden", "true");
   li.append(i, el("b", "", n), el("span", "", note + d)); return li;
 }
+// Free players see their first Wordmark. The rest are blurred, and their names never reach the page.
+const isOpen = m => isPremium() || m === MARKS[0];
+function locked([, e], got){
+  const li = badge(["Wordmark", e, "Premium only"], got, "");
+  li.classList.add("locked"); li.firstChild.replaceChildren(el("s", "", e)); for (const x of li.children) x.setAttribute("aria-hidden", "true");
+  li.append(el("em", "", (got ? "Earned" : "Not earned yet") + ". Premium shows you which one.")); return li;
+}
 function news(){
   const box = $("news"), fresh = S.marks || [];
   box.hidden = !fresh.length; if (box.hidden) return;
-  if (isPremium()){ const ul = el("ul", "marks"); ul.append(...MARKS.filter(m => fresh.includes(m[0])).map(m => badge(m, true, ""))); return box.replaceChildren(el("h3", "sub", `New Wordmark${fresh.length > 1 ? "s" : ""}`), ul); }
-  const see = el("button", "link", "See Wordmarks"); see.onclick = () => panel("marks");
-  box.replaceChildren(el("p", "", `You’ve earned ${plural(fresh.length, "Wordmark")}. Premium shows you which.`), see);
+  const ul = el("ul", "marks"), see = el("button", "link", "See them with Premium"), got = MARKS.filter(m => fresh.includes(m[0]));
+  ul.append(...got.map(m => isOpen(m) ? badge(m, true, "") : locked(m, true))); see.onclick = () => panel("marks");
+  box.replaceChildren(el("h3", "sub", `New Wordmark${fresh.length > 1 ? "s" : ""}`), ul, ...(got.every(isOpen) ? [] : [see]));
 }
 const BENEFITS = [["Daily leaderboard","See how you rank, today and on past days."],["Full archive","Play any day you missed."],["Wordmarks and fossils","Everything you’ve earned and found, including before you upgraded."],["Streak protection","Covers one missed day a week, automatically."]];
 const HOOK = {board: "See where today’s score puts you.", archive: "Go back and play the days you missed.", marks: ""};
@@ -613,12 +622,14 @@ function panel(name){
   $("pbody").replaceChildren(...(isPremium() ? {board, archive, marks}[name]() : gate(name))); $("ptitle").focus({preventScroll:true});
 }
 function gate(name){
-  const n = earned().length, hook = name === "marks" ? (n ? `You’ve already earned ${n} of ${MARKS.length}. Unlock Premium to see which.` : `There are ${MARKS.length} to earn. They count from your first day, even before you upgrade.`) : HOOK[name];
+  const n = earned().length, hook = name === "marks" ? (n ? `You’ve earned ${n} of ${MARKS.length}.${n > 1 ? " Unlock Premium to see them all." : ""}` : `There are ${MARKS.length} to earn. They count from your first day, even before you upgrade.`) : HOOK[name];
   const box = el("div", "gate"), ul = el("ul"), b = el("button", "primary", "Unlock Premium");
   for (const [t, d] of BENEFITS){ const li = el("li"); li.append(el("b", "", t), el("span", "", d)); ul.append(li); }
   b.onclick = () => { setPremium(true); panel(name); };
   box.append(ul, b, el("p", "fine", "$5 once, by card or USDC. Covers Substrate and Griddle."), el("p", "fine", "Prototype: this button unlocks it without paying."));
-  return [el("p", "", hook), box, el("p", "soft", "The daily game stays free. Premium never adds time or hints.")];
+  const grid = el("ul", "marks"), have = earned();
+  if (name === "marks") grid.append(...MARKS.map(m => (isOpen(m) ? badge : locked)(m, have.includes(m[0]))));
+  return [el("p", "", hook), ...(name === "marks" ? [grid] : []), box, el("p", "soft", "The daily game stays free. Premium never adds time or hints.")];
 }
 function board(){
   const mine = store.days[dayNow()], ids = setFor(dayNow()).slice(0, mine ? mine.rounds.length : +store.fmt), of = ids.reduce((a,i) => a + layersIn({i}), 0);

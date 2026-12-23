@@ -105,6 +105,21 @@ async function checkResult(page) {
   await page.click("#pback");
   assert(await page.isVisible("#end") && !await open());
 
+  // Free players see their first Wordmark. The rest are blurred, with no names in the page.
+  const free = await page.evaluate(() => {
+    setPremium(false);
+    const mine = S.marks, names = MARKS.map(m => m[0]), out = [];
+    S.marks = ["Groundwork", "Rock Solid"];
+    result();
+    for (const id of ["news", "pbody"]) {
+      if (id === "pbody") panel("marks");
+      out.push([names.filter(n => $(id).textContent.includes(n)), $(id).querySelectorAll(".locked").length]);
+    }
+    S.marks = mine; setPremium(true); summary();
+    return out;
+  });
+  assert.deepEqual(free, [[["Groundwork"], 1], [["Groundwork"], 11]], "Free Wordmarks");
+
   // A return visit keeps the result, and announces no Wordmark twice.
   const marks = await page.evaluate(() => S.marks);
   await page.reload();
