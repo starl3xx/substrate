@@ -39,7 +39,7 @@ A day is three words. Each round starts at 45 seconds. The first word in a layer
 - `secondsFor()` holds the rule. `submit()` adds the time before saving, so a reload keeps it. Repeats, rejected words and the word scored at the buzzer earn nothing.
 - Each sitting is saved with `S.bonus`. Older saves lack it and keep a fixed clock. `g.r.began` is when the round started, and time used is measured from it because the deadline moves.
 - A timed round ends only when the clock runs out. Jake decided against a Done button at bedrock. Only untimed practice has Done.
-- Every layer needs a word most players know, because an unfillable layer wastes their time. `build.py` warns when nothing fits a layer. It can't judge a rare word, so check those by eye. "Words you missed" shows one word for each empty layer first.
+- Every layer needs a word most players know, because an unfillable layer wastes their time. `build.py` warns when nothing fits a layer, or when no word there is in `data/known.txt`. Check a warned layer by eye, then replace the puzzle, raise bedrock, or list a word in `private/known.txt`. That list counts every form of a common word, so STARRIER passes. Read a new puzzle's words yourself too. "Words you missed" shows one word for each empty layer first.
 
 ## End of a day · 2026-12-22
 
@@ -52,8 +52,13 @@ The flow follows Griddle's `SolveModal`. Each word still ends on its own results
 
 ## Puzzles
 
+- The game accepts `data/enable1.txt` plus `data/added.txt`. ENABLE is old and lacks words like WEBCAM. If an accepted word is missing, add it to `added.txt`, but never add a batch that only fits the private puzzles, because this repo is public. A new word can change a puzzle's magma, so rebuild with `private/` present.
 - `private/` is its own Git repo with the master puzzle list. Commit puzzle changes there, never here. Read its README before editing a puzzle.
 - At launch, the server's database holds the live puzzles, loaded from that list. The browser gets only the day being played, and the server checks words, the clock and the score.
+
+## Phone test
+
+`python3 build.py --phone-test` makes `dist/phone-test.html`, the only build to publish or share. It never reads `private/` or `fonts/`. Every other build holds all the answers. It saves progress under its own key, because local files can share storage with the real game.
 
 ## Verification
 

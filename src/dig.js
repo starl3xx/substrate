@@ -151,8 +151,8 @@ const digBoard = (() => {
       say("Press Enter to drop your word.");
       return;
     }
-    const remaining = g.pz.common.filter((w) => !g.r.words.includes(w) && w.length <= g.pz.bed);
-    const word = remaining.find((w) => !stack(w.length).length) || remaining[0];
+    const remaining = g.pz.common.filter((w) => !g.r.words.includes(w));
+    const word = remaining.find((w) => !stack(depth(w)).length) || remaining[0];
     if (!word) return say("No more hints for this word.");
     aim(word.length);
     hintWord = word;

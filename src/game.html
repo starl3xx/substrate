@@ -21,10 +21,11 @@
   --l0:#87AFE0;--l1:#4C82D0;--l2:#2558A8;--l3:light-dark(#0D224B,#EBF1FA);
   --on0:#0D224B;--on1:#fff;--on2:#fff;--on3:light-dark(#fff,#0D224B);
 }
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 html{background:var(--bg)}
 *{box-sizing:border-box}
 body{margin:0;color:var(--text);font:400 16px/1.45 Soehne,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
-main{max-width:680px;margin:0 auto;padding:14px 16px calc(16px + env(safe-area-inset-bottom))}
+main{max-width:680px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom))}
 button,select{font:inherit;color:inherit}
 button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 :focus-visible{outline:3px solid var(--accent-text);outline-offset:2px}
@@ -258,15 +259,23 @@ dialog::backdrop{background:#0008}
 "use strict";
 const PUZZLES = /*PUZZLES*/[];
 const $ = id => document.getElementById(id);
-const KEY = "substrate-prototype-v2", INTRO = 1150;
+// The phone test keeps its own progress, because its puzzles differ and both pages can share storage.
+const PHONE = false, SAVED = "substrate-prototype-v2", KEY = PHONE ? "substrate-phone-test" : SAVED, INTRO = 1150;
+// What a saved round needs to match for its result to still make sense.
+const stamp = i => { const {seed, cut, bed, magma} = PUZZLES[i]; return {seed, cut, bed, magma}; };
 // Storage can be blocked (private window, embedded frame): the game still plays, without a streak.
 let store = {days:{}, arch:{}, fmt:3, limit:45, start:45, premium:null, shared:false};
 try {
-  const saved = JSON.parse(localStorage.getItem(KEY) || "{}");
+  const saved = JSON.parse(localStorage.getItem(KEY) || localStorage.getItem(SAVED) || "{}");
   if (saved.start !== store.start){ delete saved.limit; delete saved.start; }  // The standard clock changed since this was saved.
   store = {...store, ...saved};
+  // A result can't be shown once its puzzle has been replaced or its depths have changed. Older rounds saved only their words, so they get the rest now.
+  const stale = (r, pz) => !pz || Object.entries(stamp(r.i)).some(([k, v]) => k in r && r[k] !== v) || r.words.some(w => !pz.all.includes(w));
+  for (const kept of [store.days, store.arch]) for (const d in kept)
+    if (kept[d].rounds.some(r => stale(r, PUZZLES[r.i]))) delete kept[d]; else for (const r of kept[d].rounds) Object.assign(r, stamp(r.i));
 } catch {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch {} };
+save();
 
 const dayNow = () => { const d = new Date(); return Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(2026,11,22)) / 864e5); };
 const DAYS = PUZZLES.length / 3;
@@ -282,7 +291,7 @@ const scoreOf = s => s.rounds.reduce((a,r) => a + filled(r).size, 0), fullOf = s
 const hitBedrock = r => filled(r).has(bedOf(r)) || hitMagma(r);
 const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
 
-let S = null;  // one sitting: {day|null, limit, bonus, cur, rounds:[{i, began, end, extra, words, done}]}
+let S = null;  // one sitting: {day|null, limit, bonus, cur, rounds:[{i, seed, cut, bed, magma, began, end, extra, words, done}]}
 let g = null;  // the round on screen: {r, pz, pre, suf, set, typed, live}
 let raf = 0, review = false;  // review: looking back at one word from the result
 
@@ -307,7 +316,7 @@ function home(){
   $("gonote").textContent = finished(d) ? "You’ve played today. Next words in " : `${n > 1 ? "Three words" : "One word"}, ${store.limit} seconds${n > 1 ? " each" : ""} to start, once a day.`;
   if (finished(d)){ $("gonote").append(el("span", "next")); clock(); }
 }
-function sitting(day, ids){ return {day, limit: +store.limit, bonus: "layer", cur: 0, rounds: ids.map(i => ({i, end: 0, extra: 0, words: [], done: false}))}; }
+function sitting(day, ids){ return {day, limit: +store.limit, bonus: "layer", cur: 0, rounds: ids.map(i => ({i, ...stamp(i), end: 0, extra: 0, words: [], done: false}))}; }
 
 // Extra time: a layer's number in seconds for the first word in it, 2 for any other word.
 // Magma has no number, so its first word earns its own length.
@@ -425,11 +434,11 @@ function roundResult(){
   $("deep").classList.toggle("found", deep); $("dlab").textContent = deep ? "You broke through bedrock" : "Below bedrock";
   $("dword").textContent = depths.join("\n").toUpperCase(); $("dfact").textContent = depths.length > 1 ? "The only two words that go this deep." : "The only word that goes this deep.";
   // One word for each layer left empty comes first, then the longest others.
-  const missed = common.filter(w => !words.includes(w) && w !== fossil && w.length <= bed);
-  const forEmpty = missed.filter((w, i) => !have.has(w.length) && missed.findIndex(x => x.length === w.length) === i);
+  const missed = common.filter(w => !words.includes(w) && w !== fossil), layer = w => layerOf(w, g.pz);
+  const forEmpty = missed.filter((w, i) => !have.has(layer(w)) && missed.findIndex(x => layer(x) === layer(w)) === i);
   const list = [...new Set([...forEmpty, ...missed])].slice(0, Math.max(5, forEmpty.length)).sort((a,b) => b.length - a.length);
   $("missbox").hidden = !list.length;
-  $("missed").replaceChildren(...list.map(w => el("li", w.length === bed ? "b" : "", w.toUpperCase())));
+  $("missed").replaceChildren(...list.map(w => el("li", layer(w) === bed ? "b" : "", w.toUpperCase())));
   $("nextround").textContent = review ? "Back to your words" : S.cur < S.rounds.length - 1 ? "Next word" : S.rounds.length > 1 ? "See your score" : "See your result";
 }
 $("nextround").onclick = () => { if (review) summary(); else if (S.cur < S.rounds.length - 1){ S.cur++; begin(); } else summary(true); };
