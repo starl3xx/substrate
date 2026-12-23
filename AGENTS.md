@@ -55,6 +55,10 @@ The flow follows Griddle's `SolveModal`. Each word still ends on its own results
 - `private/` is its own Git repo with the master puzzle list. Commit puzzle changes there, never here. Read its README before editing a puzzle.
 - At launch, the server's database holds the live puzzles, loaded from that list. The browser gets only the day being played, and the server checks words, the clock and the score.
 
+## Phone test
+
+`python3 build.py --phone-test` makes `dist/phone-test.html`, the only build to publish or share. It never reads `private/` or `fonts/`. Every other build holds all the answers.
+
 ## Verification
 
 After building, `node tests/dig.cjs` checks the embedded marks, board and responsive layout with Playwright.

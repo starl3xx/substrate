@@ -21,10 +21,11 @@
   --l0:#87AFE0;--l1:#4C82D0;--l2:#2558A8;--l3:light-dark(#0D224B,#EBF1FA);
   --on0:#0D224B;--on1:#fff;--on2:#fff;--on3:light-dark(#fff,#0D224B);
 }
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 html{background:var(--bg)}
 *{box-sizing:border-box}
 body{margin:0;color:var(--text);font:400 16px/1.45 Soehne,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
-main{max-width:680px;margin:0 auto;padding:14px 16px calc(16px + env(safe-area-inset-bottom))}
+main{max-width:680px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom))}
 button,select{font:inherit;color:inherit}
 button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 :focus-visible{outline:3px solid var(--accent-text);outline-offset:2px}

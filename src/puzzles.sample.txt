@@ -1,6 +1,6 @@
 # Sample puzzles. The real ones stay out of this repo, because they are the answers.
 # word | which letter falls out (1-5) | bedrock length | fossil | fossil fact. Three lines make one day; day 1 comes first.
-STATE|2|12|stalemate|In England, the player who caused one used to lose the game.
+REFER|3|11|reindeer|The only deer whose females often have antlers too.
 PROUD|4|10|profound|From the Latin fundus, “bottom”.
 CIDER|2|11|colander|From the Latin for “strainer”.
 AMBLE|2|10|affable|From the Latin for “easy to speak to”.

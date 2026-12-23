@@ -1,19 +1,22 @@
 """Prototype build. Makes dist/substrate.html, one self-contained page.
-Run: python3 build.py"""
-import base64, json, pathlib, re, urllib.request
+Run: python3 build.py
+Run: python3 build.py --phone-test  makes dist/phone-test.html, the only build that may be shared. It
+always uses the sample puzzles, and leaves out the licensed fonts."""
+import base64, json, pathlib, re, sys, urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent
 COUNTS = ROOT / "data/count_1w.txt"
 COUNTS_URL = "https://norvig.com/ngrams/count_1w.txt"
 # Real puzzles live in private/, which git ignores. Without them, the samples are used.
 REAL, SAMPLE = ROOT / "private/puzzles.txt", ROOT / "src/puzzles.sample.txt"
-PUZZLES = REAL if REAL.exists() else SAMPLE
+SHARED = "--phone-test" in sys.argv
+PUZZLES = REAL if REAL.exists() and not SHARED else SAMPLE
 
 # Answers that count if you type them, but that the results never show. Real puzzles can add
 # more in private/hide.txt, one word per line.
 HIDE = re.compile("masturbat|stripper|bastard|cock|dick|shit|bitch|fuck|slut|whore|^rape|^rapi|nazi|sexual|menstru|clitor")
 MORE = ROOT / "private/hide.txt"
-HIDE_WORDS = set(MORE.read_text().split()) if MORE.exists() else set()
+HIDE_WORDS = set(MORE.read_text().split()) if MORE.exists() and not SHARED else set()
 
 if not COUNTS.exists():
     print("Downloading word frequencies (5 MB, once)")
@@ -51,7 +54,7 @@ assert len({o["seed"] for o in out}) == len(out), "a starting word repeats"
 css = ""
 for name, weight in (("buch", 400), ("halbfett", 600), ("fett", 800)):
     font = ROOT / f"fonts/soehne-{name}.woff2"
-    if font.exists():
+    if font.exists() and not SHARED:
         data = base64.b64encode(font.read_bytes()).decode()
         css += f"@font-face{{font-family:Soehne;font-weight:{weight};src:url(data:font/woff2;base64,{data}) format('woff2')}}\n"
 
@@ -62,7 +65,10 @@ for asset in ("substrate-icon.png", "substrate-wordmark.png"):
     data = base64.b64encode((ROOT / "src" / asset).read_bytes()).decode()
     html = html.replace(f'"{asset}"', f'"data:image/png;base64,{data}"')
 html = html.replace("/*FONTS*/", css).replace("/*PUZZLES*/[]", json.dumps(out, separators=(",", ":"), ensure_ascii=False))
-page = ROOT / "dist/substrate.html"
+if SHARED:
+    about = "A test version of Substrate, a daily word game. One letter falls out of a short word, and you replace it with two or more letters to make longer words. Each word fills a layer of soil on the board, against a clock that grows as you play. Sample puzzles only."
+    html = html.replace("<title>Substrate</title>", f'<title>Substrate</title>\n<meta name="claude:search" content="{about}">\n<meta name="robots" content="noindex">')
+page = ROOT / ("dist/phone-test.html" if SHARED else "dist/substrate.html")
 page.parent.mkdir(exist_ok=True)
 page.write_text(html, encoding="utf-8")
 print(f"{len(out)} puzzles from {PUZZLES.relative_to(ROOT)}, {len(html) // 1024} KB, {page.relative_to(ROOT)}")

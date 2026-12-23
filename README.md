@@ -31,6 +31,8 @@ open dist/substrate.html
 
 The first build downloads a 5 MB word-frequency list.
 
+`python3 build.py --phone-test` makes `dist/phone-test.html` to try on a phone. It always uses the sample puzzles and the system font, so it's the only build that's safe to share.
+
 `src/game.html` owns the game rules and screens. The build inlines the board code and styles (`src/dig.js` and `src/dig.css`), soil artwork, icon, wordmark, word list, puzzles and optional fonts into one offline page. The panel under the start screen has prototype controls for Premium, clock length and practice.
 
 The [square soil icon](src/substrate-icon.png) appears on the start screen and serves as the favicon and Apple touch icon. The [tile wordmark](src/substrate-wordmark.png) shows how STATE becomes SUBSTRATE on the start screen and appears in the header on the other screens.
