@@ -176,13 +176,13 @@ async function checkWords(page) {
   await page.reload();
   assert.deepEqual(await page.evaluate(() => [Object.keys(store.days).map(d => d - dayNow()), Object.keys(store.arch)]), [[-1], []], "Results for a replaced puzzle are dropped");
 
-  // New rounds save their starting word and missing letter, so even an empty one is dropped with its puzzle.
+  // New rounds save their starting word, missing letter and depths, so even an empty one is dropped with its puzzle.
   const empty = await page.evaluate(() => {
-    const [made, old, moved, words] = [0, 1, 2, 3].map(n => sitting(dayNow() - n, setFor(dayNow() - n)));
-    old.rounds[0].seed = "OLDER"; moved.rounds[0].cut = 9; words.rounds[0].words = ["zzzzzz"];
-    store.days = {}; for (const s of [made, old, moved, words]) store.days[s.day] = s;
+    const [made, old, moved, words, deeper, magma] = [0, 1, 2, 3, 4, 5].map(n => sitting(dayNow() - n, setFor(dayNow() - n)));
+    old.rounds[0].seed = "OLDER"; moved.rounds[0].cut = 9; words.rounds[0].words = ["zzzzzz"]; deeper.rounds[0].bed = 14; magma.rounds[0].magma = 99;
+    store.days = {}; for (const s of [made, old, moved, words, deeper, magma]) store.days[s.day] = s;
     made.rounds.forEach(r => { r.done = true; }); save();
-    return made.rounds.every(r => r.seed === PUZZLES[r.i].seed && r.cut === PUZZLES[r.i].cut);
+    return made.rounds.every(r => ["seed", "cut", "bed", "magma"].every(k => r[k] === PUZZLES[r.i][k]));
   });
   await page.reload();
   assert(empty && await page.evaluate(() => Object.keys(store.days).join() === String(dayNow())), "An empty round is dropped with its puzzle");

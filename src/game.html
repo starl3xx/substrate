@@ -267,8 +267,8 @@ try {
   const saved = JSON.parse(localStorage.getItem(KEY) || localStorage.getItem(SAVED) || "{}");
   if (saved.start !== store.start){ delete saved.limit; delete saved.start; }  // The standard clock changed since this was saved.
   store = {...store, ...saved};
-  // A result can't be shown once its puzzle has been replaced. Older rounds saved only their words.
-  const stale = (r, pz) => !pz || ["seed", "cut"].some(k => k in r && r[k] !== pz[k]) || r.words.some(w => !pz.all.includes(w));
+  // A result can't be shown once its puzzle has been replaced or its depths have changed. Older rounds saved only their words.
+  const stale = (r, pz) => !pz || ["seed", "cut", "bed", "magma"].some(k => k in r && r[k] !== pz[k]) || r.words.some(w => !pz.all.includes(w));
   for (const kept of [store.days, store.arch]) for (const d in kept)
     if (kept[d].rounds.some(r => stale(r, PUZZLES[r.i]))) delete kept[d];
 } catch {}
@@ -288,7 +288,7 @@ const scoreOf = s => s.rounds.reduce((a,r) => a + filled(r).size, 0), fullOf = s
 const hitBedrock = r => filled(r).has(bedOf(r)) || hitMagma(r);
 const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
 
-let S = null;  // one sitting: {day|null, limit, bonus, cur, rounds:[{i, seed, cut, began, end, extra, words, done}]}
+let S = null;  // one sitting: {day|null, limit, bonus, cur, rounds:[{i, seed, cut, bed, magma, began, end, extra, words, done}]}
 let g = null;  // the round on screen: {r, pz, pre, suf, set, typed, live}
 let raf = 0, review = false;  // review: looking back at one word from the result
 
@@ -313,7 +313,7 @@ function home(){
   $("gonote").textContent = finished(d) ? "You’ve played today. Next words in " : `${n > 1 ? "Three words" : "One word"}, ${store.limit} seconds${n > 1 ? " each" : ""} to start, once a day.`;
   if (finished(d)){ $("gonote").append(el("span", "next")); clock(); }
 }
-function sitting(day, ids){ return {day, limit: +store.limit, bonus: "layer", cur: 0, rounds: ids.map(i => ({i, seed: PUZZLES[i].seed, cut: PUZZLES[i].cut, end: 0, extra: 0, words: [], done: false}))}; }
+function sitting(day, ids){ return {day, limit: +store.limit, bonus: "layer", cur: 0, rounds: ids.map(i => { const {seed, cut, bed, magma} = PUZZLES[i]; return {i, seed, cut, bed, magma, end: 0, extra: 0, words: [], done: false}; })}; }
 
 // Extra time: a layer's number in seconds for the first word in it, 2 for any other word.
 // Magma has no number, so its first word earns its own length.
