@@ -1,4 +1,4 @@
-/* Reserve space for the rack, clock, controls and keyboard. The bed label takes .62 of a row. */
+/* Reserve space for the rack, clock, controls and keyboard. The bed label, or the magma row, takes .91 of a row. */
 #core {
   position: relative;
   isolation: isolate;
@@ -7,7 +7,7 @@
   background: #f5dfb9;
   --h: clamp(
     var(--min-row, 24px),
-    min(10.45cqw, (100svh - var(--reserved) - env(safe-area-inset-bottom)) / (var(--rows) + 0.62)),
+    min(10.45cqw, (100svh - var(--reserved) - env(safe-area-inset-bottom)) / (var(--rows) + 0.91)),
     var(--max-row, 45px)
   );
   --reserved: 424px;
@@ -120,6 +120,18 @@
   display: grid;
   justify-items: center;
 }
+.earn {
+  position: absolute;
+  left: calc(50% + var(--row-width) / 2 + 0.7cqw);
+  color: #fff3dd;
+  font-size: clamp(9px, 2.7cqw, 15px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.layer.sand .earn {
+  color: #4d270e;
+}
 .tag b {
   border-radius: 6px;
   padding: 1px 3px;
@@ -136,8 +148,7 @@
   font-weight: 730;
   letter-spacing: 0.2em;
   font-size: 10px;
-  height: calc(var(--h) * 0.62);
-  padding-bottom: 4px;
+  height: calc(var(--h) * 0.91);
 }
 .bed:before,
 .bed:after {
@@ -148,6 +159,123 @@
 }
 .hit .bed {
   color: #ffdc87;
+}
+
+/* Magma: the bottom strip opens when one of the longest words breaks through. */
+#magma {
+  opacity: 0;
+}
+.molten #magma {
+  opacity: 1;
+}
+/* Settled magma keeps moving, slowly. Each surface drifts by exactly one wave, so the loop has no seam. */
+@media (prefers-reduced-motion: no-preference) {
+  .molten #magma > path {
+    animation: drift 20s linear infinite;
+  }
+  .molten #magma > path:nth-child(2) {
+    animation-duration: 15s;
+    animation-direction: reverse;
+  }
+  .molten #magma > path:nth-child(3) {
+    animation-duration: 25s;
+  }
+  .molten #magma > g {
+    animation: glow 4s ease-in-out infinite alternate;
+  }
+}
+@keyframes drift {
+  to {
+    transform: translateX(-220px);
+  }
+}
+@keyframes glow {
+  to {
+    opacity: 0.35;
+    transform: translateX(5px);
+  }
+}
+/* The flood spans the window. It sits over the soil and under the letters. */
+#core.flooding {
+  z-index: 5;
+}
+#flood {
+  position: absolute;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+#flood div,
+#flood svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#flood svg {
+  overflow: visible;
+  fill: #8f2413;
+}
+#flood svg:nth-child(2) {
+  fill: #d9441a;
+}
+#flood svg:nth-child(3) {
+  fill: #f47a1f;
+}
+/* Deeper lava is darker. The top stays plain, to match the magma on the board. */
+#flood div::after {
+  content: "";
+  position: absolute;
+  inset: 110px 0 -20px;
+  background: linear-gradient(#d9441a00, #d9441a 45%, #8f2413);
+}
+/* The lava covers the bedrock label as it arrives. */
+.flooding .bed > span,
+.flooding .bed:before,
+.flooding .bed:after {
+  opacity: 0;
+  transition: opacity 0.15s 0.35s;
+}
+.molten .bed > span,
+.molten .bed:before,
+.molten .bed:after {
+  visibility: hidden;
+}
+.layer.magma {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+}
+.layer.magma .num {
+  color: #4a1206;
+}
+#core:not(.molten) .magma :is(.num, .tag) {
+  visibility: hidden;
+}
+#core .layer.magma .slot {
+  background: none;
+  box-shadow: none;
+}
+#core .layer.magma .slot.set {
+  background: #fff1b8;
+  color: #7a1f08;
+  box-shadow: 0 2px #a32c0e;
+}
+#boom {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  opacity: 0;
+  font-size: 10cqw;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: #fff1b8;
+  -webkit-text-stroke: 1cqw #8f2413;
+  paint-order: stroke fill;
+  filter: drop-shadow(0 0.5cqw 0 #d9441a) drop-shadow(0 0 3cqw #f47a1f);
 }
 
 #layers {
@@ -371,7 +499,7 @@
   #end { grid-template-columns: minmax(0,1.2fr) minmax(0,1fr); }
   #end > :last-child { display: flex; flex-direction: column; }
   #end .stats { order: -1; margin: 0 0 28px; }
-  #end nav { margin: 0; }
+  #end nav { margin: 14px 0 0; }
   #end #again { order: 1; align-self: center; color: var(--accent-text); background: transparent; margin-top: 16px; }
   #panel { max-width: 760px; margin: 28px auto 48px; }
   #panel .gate { padding: 28px; }
@@ -419,12 +547,12 @@
   main:has(#play:not([hidden])) header { height: auto; margin: 0; }
   #play { min-height: 0; margin: 8px auto 0; column-gap: 20px; grid-template-columns: repeat(2,minmax(0,1fr)); }
   #keytip { display: none; }
-  #play #core { --reserved: 156px; --min-row: 19px; --max-row: 46px; }
+  #play #core { --reserved: 156px; --min-row: 18px; --max-row: 46px; }
   #digStats { gap: 6px; margin: 2px 0 8px; font-size: 13px; }
   #play .key.wide { font-size: clamp(11px, 1.92vw, 14px); }
   #play .digAction { font-size: 13px; }
   .layer .num { font-size: 12px; }
-  .bed { font-size: 10px; padding-bottom: 2px; }
+  .bed { font-size: 10px; }
   .kr, .keys { gap: 5px; }
 }
 

@@ -41,6 +41,142 @@ async function checkLayout(page, width, height, split) {
   if (width >= 1024) assert(layout.wide, "Desktop board expands at " + size);
 }
 
+// The day's result opens in a popup, closes to the page under it, and can be opened again.
+async function checkResult(page) {
+  const open = () => page.evaluate(() => $("result").open);
+  const text = id => page.evaluate(id => $(id).textContent, id);
+  await page.setViewportSize({width: 320, height: 568});
+  // Two days of history with a gap yesterday, so streak protection has a day to cover.
+  await page.evaluate(() => {
+    const day = dayNow(), past = d => ({day: d, limit: 45, bonus: "layer", cur: 2,
+      rounds: setFor(d).map(i => ({i, end: 1, words: [PUZZLES[i].fossil], done: true}))});
+    store.days = {[day - 2]: past(day - 2), [day - 3]: past(day - 3)};
+    store.premium = day - 20; store.shared = false; store.had = earned(); save();
+  });
+  await page.reload();
+  await page.click("#go");
+  for (let i = 0; i < 3; i++) {
+    await page.waitForFunction(() => g && g.live);
+    await page.evaluate(() => { // One word a layer, but the last round leaves its first layer empty.
+      const words = Array.from({length: layersIn(g.r)}, (_, n) => g.pz.common.find(w => w.length === n + 6));
+      g.r.words = S.cur === 2 ? words.slice(1) : words; g.r.end = Date.now(); });
+    await page.waitForSelector("#round:not([hidden])");
+    assert(!await open(), "No popup between words");
+    assert.equal(await page.locator("#core .earn").count(), 0, "Results show no seconds");
+    await page.click("#nextround");
+  }
+  assert(await open(), "Popup opens after the last word");
+  const first = await page.evaluate(() => ({
+    score: $("score").textContent === `${fullOf(S) - 1} of ${fullOf(S)} layers`, marks: S.marks,
+    strip: shareText().split("\n")[3].startsWith("⬜🟦"), bars: [...document.querySelectorAll("#cols .mini")].map(m => m.querySelectorAll("[class]").length),
+    want: S.rounds.map(r => filled(r).size),
+    shown: [...document.querySelectorAll("#news .got b")].map(b => b.textContent), runs: $("runs").textContent,
+    fits: $("result").scrollWidth <= $("result").clientWidth && $("result").getBoundingClientRect().height <= innerHeight
+  }));
+  assert(first.score && first.fits, "Popup shows the score and fits a small phone");
+  assert(first.strip, "Shared result shows which layer is empty");
+  assert.deepEqual(first.bars, first.want, "Each column shows the layers filled");
+  assert(first.marks.includes("Rock Solid") && first.marks.includes("Layer Cake"), "New Wordmarks belong to this result");
+  assert.deepEqual(first.shown, first.marks);
+  assert(/3-day streak.*Streak protection saved your streak/.test(first.runs), "Saved streak");
+
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(() => document.activeElement === $("view"));
+  assert(!await open() && await page.isVisible("#end"));
+  await page.locator("#cols button").nth(1).click();
+  assert(await page.isVisible("#round #core") && /word 2 of 3/.test(await text("daylabel")), "Look back at one word");
+  await page.click("#nextround");
+  assert(await page.isVisible("#end") && !await open(), "Looking back doesn't reopen the popup");
+
+  // Sharing: a cancelled sheet does nothing, a missing one copies.
+  await page.click("#view");
+  await page.evaluate(() => { navigator.share = async () => { throw new DOMException("", "AbortError"); }; });
+  await page.click("#share");
+  assert.equal(await page.evaluate(() => store.shared), false, "Cancelled share");
+  await page.evaluate(() => {
+    navigator.share = undefined;
+    Object.defineProperty(navigator, "clipboard", {configurable: true, value: {writeText: async t => { window.copied = t; }}});
+  });
+  await page.click("#share");
+  await page.waitForFunction(() => $("share").textContent === "Copied");
+  assert(await page.evaluate(() => copied === shareText() && store.shared && S.marks.includes("Town Crier")), "Copied share");
+  await page.click("#result [data-panel=board]");
+  assert(!await open() && await page.isVisible("#panel"), "Leaderboard replaces the popup");
+  await page.click("#pback");
+  assert(await page.isVisible("#end") && !await open());
+
+  // Free players see their first Wordmark. The rest are blurred, with no names in the page.
+  const free = await page.evaluate(() => {
+    setPremium(false);
+    const mine = S.marks, names = MARKS.map(m => m[0]), out = [];
+    S.marks = ["Groundwork", "Rock Solid"];
+    result();
+    for (const id of ["news", "pbody"]) {
+      if (id === "pbody") panel("marks");
+      out.push([names.filter(n => $(id).textContent.includes(n)), $(id).querySelectorAll(".locked").length]);
+    }
+    S.marks = mine; setPremium(true); summary();
+    return out;
+  });
+  assert.deepEqual(free, [[["Groundwork"], 1], [["Groundwork"], 11]], "Free Wordmarks");
+
+  // A return visit keeps the result, and announces no Wordmark twice.
+  const marks = await page.evaluate(() => S.marks);
+  await page.reload();
+  assert(/Next words in \d\d:\d\d:\d\d$/.test(await text("gonote")), "Countdown on the start screen");
+  await page.click("#go");
+  assert(await open(), "Today's result opens the popup");
+  assert.deepEqual(await page.evaluate(() => S.marks), marks);
+  await page.click("#shut");
+
+  // Practice started while looking back at a word is a new round, with its own result.
+  await page.locator("#cols button").first().click();
+  await page.click("#untimed");
+  await page.waitForFunction(() => g && g.live);
+  await page.click("#done");
+  assert.equal(await text("nextround"), "Next word", "Practice leaves the look back");
+
+  // Sample players stay between no layers and every layer in both formats.
+  const boards = await page.evaluate(() => {
+    const out = [];
+    store.days = {};
+    for (const fmt of [1, 3]) for (let day = 0; day < DAYS; day++) {
+      store.fmt = fmt;
+      const most = setFor(dayNow()).slice(0, fmt).reduce((a, i) => a + layersIn({i}), 0);
+      const scores = [...board()[1].querySelectorAll("tr td:nth-child(3)")].map(td => +td.textContent);
+      if (scores.length !== 8 || scores.some(n => n < 1 || n > most)) out.push([fmt, day, scores]);
+      PUZZLES.push(...PUZZLES.splice(0, 3));  // Makes the next day today. After every day, the order is back.
+    }
+    return out;
+  });
+  assert.deepEqual(boards, [], "Sample scores fit the puzzle");
+  await page.evaluate(() => { store.days = {}; store.premium = null; store.fmt = 3; save(); });
+}
+
+// Magma floods the window from the bottom, never blocks the keys, then leaves only the board's own row.
+async function checkFlood(page) {
+  await page.setViewportSize({width: 390, height: 844});
+  for (const resize of [false, true]) {
+    await page.evaluate(() => { S = sitting(null, [0]); begin(); });
+    await page.waitForFunction(() => g && g.live);
+    const at = await page.evaluate(() => {
+      const w = longest(g.pz.all);
+      g.typed = w.slice(g.pre.length, w.length - g.suf.length).toUpperCase();
+      submit();
+      const flood = $("flood").getBoundingClientRect(), row = document.querySelector("#core .bed").getBoundingClientRect(), key = document.querySelector(".key").getBoundingClientRect();
+      return {
+        spans: Math.abs(flood.left) < 1 && Math.abs(flood.right - document.documentElement.clientWidth) < 1 && Math.abs(flood.bottom - innerHeight) < 1,
+        starts: flood.top < row.top, scrolls: document.documentElement.scrollWidth > innerWidth || document.documentElement.scrollHeight > innerHeight,
+        keys: document.elementFromPoint(key.left + 5, key.top + 5).className
+      };
+    });
+    assert.deepEqual(at, {spans: true, starts: true, scrolls: false, keys: "key"}, "Flood fills the window and leaves the keys working");
+    if (resize) await page.setViewportSize({width: 844, height: 390});
+    await page.waitForFunction(() => !$("flood") && $("core").classList.contains("molten") && !$("core").classList.contains("flooding"), null, {timeout: 5000});
+  }
+  await page.evaluate(() => { cancelAnimationFrame(raf); g.live = false; });
+}
+
 async function run() {
   const browser = process.env.BROWSER_ENGINE === "webkit"
     ? await webkit.launch()
@@ -63,6 +199,14 @@ async function run() {
       const c = $("dig");
       return c.getContext("2d").getImageData(0, 0, c.width, c.height).data.some(x => x);
     }, null, { timeout: 2000 });
+    await checkFlood(page);
+    await page.setViewportSize({width: 320, height: 568});
+    await page.reload();
+    await page.click("#untimed");
+    await page.waitForFunction(() => g.live);
+    await page.click("#hint");
+    await page.click("#hint");
+    await page.keyboard.press("Enter");
     const before = await page.evaluate(() => JSON.stringify(g.r));
     await page.click("#replay");
     await checkLayout(page, 1440, 900, true);
@@ -93,7 +237,9 @@ async function run() {
         label();
         digBoard.mount();
         start();
-        const { bed, common, fossil, all } = g.pz;
+        const { bed, common, fossil, all, magma } = g.pz, depths = all.filter(w => w.length >= magma);
+        check(depths.length === 1 || depths.length === 2, "one or two magma words");
+        check(bed < magma && !depths.includes(fossil), "magma lies below bedrock");
         const send = word => {
           g.typed = word.slice(g.pre.length, word.length - g.suf.length).toUpperCase();
           drawWord();
@@ -102,9 +248,11 @@ async function run() {
           check(g.r.words.includes(word), "insertion");
         };
         check($("layers").childElementCount === bed - 5, "depth");
+        check(!$("core").classList.contains("molten") && $("core").querySelector(".magma").hidden, "magma stays secret");
+        check(!document.querySelector("#core .earn"), "no seconds without a clock");
         send(fossil);
         check($("core").classList.contains("found"), "fossil");
-        const pair = all.find(w => w !== fossil && w !== longest(all) && Math.min(w.length, bed) === Math.min(fossil.length, bed));
+        const pair = all.find(w => w !== fossil && layerOf(w, g.pz) === layerOf(fossil, g.pz));
         if (pair) {
           send(pair);
           const row = $("layers").children[Math.min(fossil.length, bed) - 6];
@@ -115,15 +263,21 @@ async function run() {
         const shorter = all.find(w => w.length < bed && !g.r.words.includes(w));
         if (shorter) {
           send(shorter);
-          check(!$("msg").textContent.includes("Go longer"), "message after bedrock");
         }
-        send(longest(all));
-        check(points(g.r) === bed && $("core").classList.contains("hit"), "capped score");
-        check($("layers").lastChild.querySelectorAll(".slot").length === longest(all).length, "long word");
+        check(!hitMagma(g.r), "bedrock isn't magma");
+        const before = filled(g.r).size;
+        for (const word of depths) {
+          send(word);
+          check($("msg").textContent.includes("hit magma") && $("msg").scrollWidth <= $("msg").clientWidth, "magma message");
+          check($("core").querySelector(".magma").textContent.includes(word.toUpperCase()), "magma word shows");
+        }
+        check(filled(g.r).size === before + 1 && hitMagma(g.r) && $("core").classList.contains("molten") && $("core").classList.contains("hit"), "layers filled");
+        check($("core").querySelector(".magma").getBoundingClientRect().bottom <= $("core").getBoundingClientRect().bottom + 1, "magma fits the board");
         check($("replay").hidden && !$("core").getAnimations({subtree:true}).length, "reduced motion");
         check(document.documentElement.scrollWidth <= innerWidth && document.documentElement.scrollHeight <= innerHeight, "phone fit");
         finish(false);
-        check($("core2").contains($("core")), "results");
+        check($("core2").contains($("core")) && $("deep").classList.contains("found"), "results");
+        check(depths.every(w => $("dword").textContent.includes(w.toUpperCase())), "results name the magma words");
         // With one word found, the results suggest a word for every other layer that has one to show.
         g.r.words = [fossil];
         roundResult();
@@ -169,14 +323,14 @@ async function run() {
       const result = await page.evaluate(() => {
         const { bed, all } = g.pz, seen = new Set(), out = { got: [], want: [] };
         const send = w => { g.typed = w.slice(g.pre.length, w.length - g.suf.length).toUpperCase(); submit(); };
-        const layer = w => Math.min(w.length, bed);
+        const layer = w => layerOf(w, g.pz), pay = w => layer(w) > bed ? w.length : layer(w);
         const first = all[0], twin = all.find(w => w !== first && layer(w) === layer(first));
         const words = [first, twin, all.find(w => layer(w) !== layer(first)), longest(all)].filter(Boolean);
         for (const w of new Set(words)) {
           const end = g.r.end;
           send(w);
           out.got.push((g.r.end - end) / 1000);
-          out.want.push(!S.bonus ? 0 : seen.has(layer(w)) ? 2 : layer(w));
+          out.want.push(!S.bonus ? 0 : seen.has(layer(w)) ? 2 : pay(w));
           seen.add(layer(w));
         }
         const end = g.r.end;
@@ -196,9 +350,26 @@ async function run() {
       await page.reload();
       await page.waitForFunction(() => g && g.live);
       assert.equal(await page.evaluate(() => g.r.end), result.end, "Reload keeps earned time");
+      // Each empty layer shows what its first word would add. A fixed clock shows nothing.
+      const labels = await page.evaluate(() => [...$("layers").children].map((row, i) => {
+        const label = row.querySelector(".earn"), n = i + 6;
+        const filled = g.r.words.some(w => layerOf(w, g.pz) === n);
+        const box = label?.getBoundingClientRect(), shell = $("ammonite").getBoundingClientRect();
+        return {
+          got: label?.textContent, want: S.bonus && !filled ? `+${n}s` : undefined,
+          fits: !box || box.right <= $("core").getBoundingClientRect().right,
+          // Two pixels of slack: the text box is a little larger than its letters.
+          clear: !box || box.right <= shell.left + 2 || box.bottom <= shell.top + 2 || box.top >= shell.bottom - 2
+        };
+      }));
+      for (const label of labels) {
+        assert.equal(label.got, label.want, rule + " layer label");
+        assert(label.fits && label.clear, "Layer label fits and clears the shell");
+      }
       assert(await page.evaluate(() => +$("secs").textContent <= S.limit + (g.r.extra || 0) && (!S.bonus || +$("secs").textContent > S.limit)), "Clock shows earned time");
       await page.evaluate(() => { cancelAnimationFrame(raf); g.live = false; store.days = {}; save(); });
     }
+    await checkResult(page);
     assert.deepEqual(errors, []);
     console.log("Board checks passed for", count, "puzzles");
   } finally {

@@ -1,11 +1,11 @@
-<svg id="rock" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 343" preserveAspectRatio="none" aria-hidden="true">
+<svg id="rock" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 356" preserveAspectRatio="none" aria-hidden="true">
   <!-- Each band sits behind one answer length. data-y is its original baseline. -->
   <g data-y="0">
-    <path fill="#f5dfb9" d="M0 0H440V343H0Z"/>
+    <path fill="#f5dfb9" d="M0 0H440V356H0Z"/>
     <g fill="#d5ac73"><path d="M28 19q6 -7 15 -5q-5 6 -15 5M46 13q3 -4 8 -3q-2 4 -8 3M84 27q4 -5 12 -3q-4 4 -12 3M351 25q7 -9 24 -6q-7 6 -24 6M379 17q5 -5 10 -3q-4 4 -10 3"/></g>
   </g>
   <g data-y="45">
-    <path fill="#e9c28f" d="M0 34C52 34 64 46 124 46L288 44C364 44 386 36 440 39V343H0Z"/>
+    <path fill="#e9c28f" d="M0 34C52 34 64 46 124 46L288 44C364 44 386 36 440 39V356H0Z"/>
     <path fill="#edce9f" d="M0 23C52 23 71 44 142 46C73 49 47 34 0 34Z"/>
     <g id="imprint" fill="#ba814c" transform="translate(51 89) rotate(27)">
     <path d="M-1 1Q-19 -10 -30 -9Q-29 -17 -24 -20Q-16 -18 -1 1M-2 -2Q-19 -21 -24 -22Q-22 -27 -15 -29Q-11 -21 -2 -2M-1 -3Q-12 -29 -13 -30Q-7 -34 -2 -32L0 -22Z"/>
@@ -15,12 +15,12 @@
     <g fill="#ffe2ad"><path d="M356 71q4 -7 15 -6q-5 6 -15 6M376 63q5 -6 11 -4q-4 5 -11 4M388 54q4 -4 9 -2q-4 3 -9 2"/></g>
   </g>
   <g data-y="90">
-    <path fill="#daaa73" d="M0 100C48 100 69 87 125 88L306 91C374 92 395 81 440 80V343H0Z"/>
+    <path fill="#daaa73" d="M0 100C48 100 69 87 125 88L306 91C374 92 395 81 440 80V356H0Z"/>
     <path fill="#dcb07e" d="M440 68C395 67 384 87 306 91C378 94 396 80 440 80Z"/>
     <g fill="#b47a4b"><path d="M380 112q5 -10 22 -8q-6 6 -22 8M405 102q5 -6 11 -3q-5 4 -11 3M42 130q3 -6 13 -6q-5 6 -13 6M58 122q2 -4 7 -3q-3 3 -7 3"/></g>
   </g>
   <g data-y="135">
-    <path fill="#c78e59" d="M0 141C49 141 65 133 134 133L304 136C361 137 395 128 440 133V343H0Z"/>
+    <path fill="#c78e59" d="M0 141C49 141 65 133 134 133L304 136C361 137 395 128 440 133V356H0Z"/>
     <g id="ammonite" transform="translate(397 167)">
     <path d="M-24.85 20.16Q-12.07 17.86 -11.18 10.70L-8.14 12.66Q-4.87 20.04 -15.57 26.36Q-21.41 24.84 -24.85 20.16Z"/>
     <path d="M-14.31 26.88Q-3.96 20.13 -5.85 13.57L-2.20 14.17Q3.43 19.29 -3.45 28.88Q-9.34 29.75 -14.31 26.88Z"/>
@@ -38,24 +38,33 @@
   </g>
   </g>
   <g data-y="180">
-    <path fill="#a36b43" d="M0 169C46 169 60 181 119 181L311 179C365 179 389 193 440 191V343H0Z"/>
+    <path fill="#a36b43" d="M0 169C46 169 60 181 119 181L311 179C365 179 389 193 440 191V356H0Z"/>
     <path fill="#b47a4b" d="M0 156C38 160 42 178 116 181C64 184 33 169 0 169Z"/>
     <path fill="#965f3d" d="M440 191C400 196 364 178 307 179C364 182 391 207 440 204Z"/>
     <path fill="#ca8c55" d="M7 194q8 -6 20 -4q-10 6 -20 4M33 188q5 -4 10 -2q-4 4 -10 2M402 211q8 -5 22 -3q-9 5 -22 3"/>
   </g>
   <g data-y="225">
-    <path fill="#7d4d34" d="M0 234C58 234 67 224 119 224L323 226C380 226 402 217 440 220V343H0Z"/>
+    <path fill="#7d4d34" d="M0 234C58 234 67 224 119 224L323 226C380 226 402 217 440 220V356H0Z"/>
     <g id="vein"><path fill="#a7734c" d="M4 259l11 -21 7 -3 1 9 -10 15ZM15 260l11 -15 9 -1 -2 7 -9 10ZM2 257l-4 -15 5 1 3 6Z"/>
     <path fill="#d69c60" d="M4 259l11 -21 7 -3 -13 24ZM15 260l11 -15 9 -1 -16 16Z"/>
     <path fill="#6d412c" d="M0 253l32 7 -32 6z"/></g>
   </g>
   <g data-y="270">
-    <path fill="#69402c" d="M0 267C46 272 94 269 157 269L302 271C375 271 405 264 440 264V343H0Z"/>
+    <path fill="#69402c" d="M0 267C46 272 94 269 157 269L302 271C375 271 405 264 440 264V356H0Z"/>
     <path fill="#6d412c" d="M0 254C38 252 62 269 128 271C80 274 27 265 0 266Z"/>
   </g>
   <g data-y="270">
-    <path fill="#513428" d="M0 266C40 266 77 271 136 271L313 269C382 268 418 278 440 277V343H0Z"/>
+    <path fill="#513428" d="M0 266C40 266 77 271 136 271L313 269C382 268 418 278 440 277V356H0Z"/>
+    <g transform="translate(0 13)">
     <path fill="#603e2b" d="M440 317C389 317 344 338 257 343H440ZM0 324C68 323 75 339 146 343H0Z"/>
     <path fill="#80583d" d="M20 323l21 -3 10 -5 22 4 21 -1 -23 4 -19 -3 -9 4zM350 322l30 -7 11 1 22 -6 23 0 -23 3 -21 6 -12 -1Z"/>
+    </g>
+  </g>
+  <!-- Hidden until a word breaks through bedrock. The waves repeat every 220 units, so they can drift forever. -->
+  <g id="magma">
+    <path fill="#8f2413" d="M-220 -4q55 -5 110 0t110 0t110 0t110 0t110 0t110 0t110 0t110 0V46H-220Z"/>
+    <path fill="#d9441a" d="M-220 2q55 -5 110 0t110 0t110 0t110 0t110 0t110 0t110 0t110 0V46H-220Z"/>
+    <path fill="#f47a1f" d="M-220 12q55 -4 110 0t110 0t110 0t110 0t110 0t110 0t110 0t110 0V46H-220Z"/>
+    <g fill="#ffb347"><path d="M4 31q7 -5 17 -3q-7 5 -17 3M414 25q7 -5 18 -3q-7 5 -18 3M402 37q6 -4 14 -2q-5 4 -14 2"/></g>
   </g>
 </svg>

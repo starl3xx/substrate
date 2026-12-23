@@ -92,6 +92,7 @@ p{margin:0 0 12px;text-wrap:pretty}
 .fossil.found{box-shadow:inset 0 0 0 2px var(--accent)}.fossil.found .lab{color:var(--accent-text);font-weight:600}
 .cols{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0}
 .mini{display:grid;gap:2px;margin-bottom:8px;align-content:start}.mini i{height:12px;border-radius:3px;background:var(--surface)}
+.mini i.magma{background:linear-gradient(#d9441a,#f47a1f)}
 .mini i.k0{background:var(--l0)}.mini i.k1{background:var(--l1)}.mini i.k2{background:var(--l2)}.mini i.k3{background:var(--l3)}
 .cols b{display:block;font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}.cols b small{font-weight:400;font-size:14px;color:var(--text-soft)}
 .cols span{font-size:12px;font-weight:600;overflow-wrap:anywhere}
@@ -110,8 +111,31 @@ tr.me td{font-weight:800;color:var(--accent-text)}
 .marks .got i{filter:none;opacity:1;box-shadow:inset 0 0 0 2px var(--accent)}
 .marks b{display:block;font-size:14px;line-height:1.2}.marks span{display:block;font-size:12px;line-height:1.3;color:var(--text-soft);margin-top:2px}.marks li:not(.got) b{font-weight:600;color:var(--text-soft)}
 .finds{margin:0;padding:0;list-style:none;display:grid;gap:12px}.finds b{display:block}.finds span{color:var(--text-soft);font-size:15px}
-#news{margin:0 0 14px;padding:12px 16px;border-radius:12px;background:var(--surface)}
-#shared{height:22px;margin:6px 0 0;text-align:center;font-size:14px;color:var(--text-soft)}
+.cols button{display:flex;flex-direction:column;align-items:stretch;min-width:0;padding:0;border:0;background:none;text-align:left}
+.link{min-height:44px;padding:0 12px;border:0;background:none;color:var(--accent-text);font-weight:600}
+
+/* result popup */
+html:has(dialog[open]){overflow:hidden}
+dialog{--bg:light-dark(#fff,#1f2937);--surface:light-dark(#f1f4f9,#303c4e);width:min(100% - 32px,440px);max-height:calc(100dvh - 32px);margin:auto;padding:24px 20px 12px;overflow-y:auto;overscroll-behavior:contain;border:0;border-radius:20px;background:var(--bg);color:var(--text);text-align:center;box-shadow:0 12px 40px #0005}
+dialog::backdrop{background:#0008}
+@media (prefers-reduced-motion:no-preference){
+  dialog[open]{animation:rise 300ms ease-out}dialog[open]::backdrop{animation:dim 200ms ease-out}
+  @keyframes rise{from{opacity:0;transform:translateY(8px)}}@keyframes dim{from{opacity:0}}
+}
+#shell{display:grid;place-items:center;width:64px;height:64px;margin:0 auto 10px;border-radius:50%;background:#7d4d34}
+#shell svg{width:42px;fill:#c78e59}#shell.found svg{fill:#ffe29a}#shell.molten{background:radial-gradient(circle at 50% 100%,#f47a1f,#d9441a 45%,#8f2413);box-shadow:0 0 0 6px #f47a1f30}
+#dword{white-space:pre-line;line-height:1.25}
+#deep.found{box-shadow:inset 0 0 0 2px #f47a1f}#deep.found .lab{color:light-dark(#b23a0e,#ff9d57)}
+#result h2{margin:0 0 6px;outline:0}#result p{margin:0 0 6px}
+#score{font-weight:600;font-size:18px}#score b{font-size:52px;line-height:1.05;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+#news{margin:16px 0}#news .marks{display:flex;flex-wrap:wrap;justify-content:center;margin:0}#news .marks li{width:104px}
+#news h3{font-size:14px;color:var(--text-soft)}#news>.link{margin-top:4px}
+.locked :is(b,span){filter:blur(5px);user-select:none;-webkit-user-select:none}.locked i s{text-decoration:none;filter:blur(5px)}
+.locked em{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.marks li{position:relative}
+.pill{display:inline-block;padding:5px 14px;border-radius:16px;background:light-dark(#fff3d6,#59431a);color:light-dark(#7a4a05,#ffdf9a);font-size:14px;font-weight:600}
+#runs{margin:14px 0}#runs p:not(.pill){font-size:15px;color:var(--text-soft)}
+.another{display:block;width:100%;margin:16px 0 10px;padding:12px 16px;text-align:left}.another span{display:block;font-size:14px;font-weight:400;color:var(--text-soft)}.another b{color:var(--accent-text);font-weight:600}
+#ranked{display:block;width:100%;margin-top:6px}#shut{color:var(--text-soft);font-weight:400}
 /*DIG_CSS*/
 </style>
 </head>
@@ -127,16 +151,16 @@ tr.me td{font-weight:800;color:var(--accent-text)}
 
   <section id="start">
     <h2>One letter falls out. How long can you go?</h2>
-    <p>Replace the missing letter with two or more letters to make the longest word you can.</p>
+    <p>Replace the missing letter with two or more letters to make as many longer words as you can.</p>
     <div class="eg">
       <img src="substrate-wordmark.png" width="2622" height="324" alt="">
       <p class="soft">STATE loses a T and becomes SUBSTRATE.</p>
       <div id="examplePit" aria-hidden="true"></div>
     </div>
     <div class="intro">
-      <p>Enter as many words as you like. Your longest one counts. Reach the bottom layer, bedrock, for the full score.</p>
+      <p>Each word fills the layer for its length. Your score is the number of layers you fill, down to the bottom one, bedrock.</p>
       <p>Words earn time. The first word in a layer adds that layer’s number in seconds. Any other word adds 2.</p>
-      <p>Each puzzle also hides a fossil: one surprising word, picked by hand.</p>
+      <p>Each puzzle also hides a fossil: one surprising word, picked by hand. And one or two very long words break through bedrock.</p>
       <button class="primary" id="go"></button>
       <p class="soft" id="gonote"></p>
       <nav aria-label="More"><button class="second" data-panel="board">Leaderboard</button><button class="second" data-panel="archive">Archive</button><button class="second" data-panel="marks">Wordmarks</button></nav>
@@ -158,7 +182,8 @@ tr.me td{font-weight:800;color:var(--accent-text)}
           <!--SOIL-->
           <canvas id="dig" aria-hidden="true"></canvas>
           <div id="layers"></div>
-          <div class="bed">BEDROCK</div>
+          <div class="bed"><span>BEDROCK</span></div>
+          <div id="boom" aria-hidden="true">MAGMA</div>
         </div>
       </div>
     </div>
@@ -179,6 +204,7 @@ tr.me td{font-weight:800;color:var(--accent-text)}
     </div>
     <div>
       <div class="fossil" id="fossil"><p class="lab" id="flab"></p><p class="w" id="fword"></p><p id="ffact"></p></div>
+      <div class="fossil" id="deep"><p class="lab" id="dlab"></p><p class="w" id="dword"></p><p id="dfact"></p></div>
       <div id="missbox"><p class="sub">Words you missed</p><ul class="missed" id="missed"></ul></div>
       <button class="primary" id="nextround"></button>
     </div>
@@ -189,16 +215,29 @@ tr.me td{font-weight:800;color:var(--accent-text)}
       <h2 id="total" tabindex="-1" style="outline:0"></h2>
       <p id="totalnote"></p>
       <div class="cols" id="cols"></div>
-      <div id="news" hidden></div>
+      <p class="soft">Tap a word to see its layers and what you missed.</p>
     </div>
     <div>
-      <button class="primary" id="share">Copy result</button>
-      <div id="shared" role="status"></div>
-      <div class="stats"><div><b id="streak"></b><span>day streak</span></div><div><b id="fossils"></b><span id="fossilslab"></span></div><div><b id="next"></b><span>until the next one</span></div></div>
+      <button class="primary" id="view">View your result</button>
+      <div class="stats"><div><b id="streak"></b><span>day streak</span></div><div><b id="fossils"></b><span id="fossilslab"></span></div><div><b id="next" class="next"></b><span id="nextlab"></span></div></div>
       <button class="second" id="again">Back to start</button>
       <nav aria-label="More"><button class="second" data-panel="board">Leaderboard</button><button class="second" data-panel="archive">Archive</button><button class="second" data-panel="marks">Wordmarks</button></nav>
     </div>
   </section>
+
+  <dialog id="result" aria-labelledby="cheer">
+    <div id="shell" aria-hidden="true"></div>
+    <h2 id="cheer" tabindex="-1"></h2>
+    <p id="played"></p>
+    <p id="score"></p>
+    <p id="scorenote"></p>
+    <div id="news"></div>
+    <div id="runs"></div>
+    <button class="second another" data-panel="archive"><span>Want to play another?</span><b>Visit the Archive</b></button>
+    <button class="primary" id="share" aria-live="polite">Share your score</button>
+    <button class="link" id="ranked" data-panel="board">View today’s leaderboard</button>
+    <button class="link" id="shut">Close</button>
+  </dialog>
 
   <section id="panel" hidden>
     <button class="back" id="pback">Back</button>
@@ -234,12 +273,18 @@ const DAYS = PUZZLES.length / 3;
 const setFor = day => { const d = ((day % DAYS) + DAYS) % DAYS; return [d*3, d*3+1, d*3+2]; };
 const shade = (len, bed) => len >= bed ? 3 : len >= bed - 2 ? 2 : len >= bed - 4 ? 1 : 0;
 const longest = words => words.reduce((a,b) => b.length > a.length ? b : a, "");
-const points = r => Math.min(longest(r.words).length, PUZZLES[r.i].bed);
+// The score is the number of layers filled. Bedrock takes any word that long or longer, except the
+// longest one or two, which break through to magma. Magma counts as a layer beyond the total.
+const bedOf = r => PUZZLES[r.i].bed, layerOf = (w, pz) => w.length >= pz.magma ? pz.bed + 1 : Math.min(w.length, pz.bed);
+const filled = r => new Set(r.words.map(w => layerOf(w, PUZZLES[r.i]))), layersIn = r => bedOf(r) - 5;
+const hitMagma = r => filled(r).has(bedOf(r) + 1), above = r => filled(r).size - hitMagma(r);
+const scoreOf = s => s.rounds.reduce((a,r) => a + filled(r).size, 0), fullOf = s => s.rounds.reduce((a,r) => a + layersIn(r), 0);
+const hitBedrock = r => filled(r).has(bedOf(r)) || hitMagma(r);
 const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
 
 let S = null;  // one sitting: {day|null, limit, bonus, cur, rounds:[{i, began, end, extra, words, done}]}
 let g = null;  // the round on screen: {r, pz, pre, suf, set, typed, live}
-let raf = 0;
+let raf = 0, review = false;  // review: looking back at one word from the result
 
 /*DIG_JS*/
 
@@ -255,20 +300,22 @@ function label(){
 }
 
 function home(){
-  S = g = null; cancelAnimationFrame(raf); show("start"); label();
+  S = g = null; review = false; cancelAnimationFrame(raf); show("start"); label();
   digBoard.example();
   const d = store.days[dayNow()], n = +store.fmt;
   $("go").textContent = finished(d) ? "See today’s result" : d ? "Carry on" : "Play today’s " + (n > 1 ? "words" : "word");
-  $("gonote").textContent = finished(d) ? "You’ve played today. Practice is below." : `${n > 1 ? "Three words" : "One word"}, ${store.limit} seconds${n > 1 ? " each" : ""} to start, once a day.`;
+  $("gonote").textContent = finished(d) ? "You’ve played today. Next words in " : `${n > 1 ? "Three words" : "One word"}, ${store.limit} seconds${n > 1 ? " each" : ""} to start, once a day.`;
+  if (finished(d)){ $("gonote").append(el("span", "next")); clock(); }
 }
 function sitting(day, ids){ return {day, limit: +store.limit, bonus: "layer", cur: 0, rounds: ids.map(i => ({i, end: 0, extra: 0, words: [], done: false}))}; }
 
 // Extra time: a layer's number in seconds for the first word in it, 2 for any other word.
+// Magma has no number, so its first word earns its own length.
 // Sittings saved before words could earn time have no bonus and keep their fixed clock.
 function secondsFor(w){
   if (S.untimed || S.bonus !== "layer") return 0;
-  const depth = x => Math.min(x.length, g.pz.bed);
-  return g.r.words.some(x => depth(x) === depth(w)) ? 2 : depth(w);
+  const layer = layerOf(w, g.pz);
+  return filled(g.r).has(layer) ? 2 : layer > g.pz.bed ? w.length : layer;
 }
 // Rounds saved before words could earn time have no start, only a fixed length.
 const beganAt = r => r.began ?? r.end - S.limit * 1000;
@@ -286,7 +333,7 @@ function load(){
   g = {r, pz, pre: pz.seed.slice(0, pz.cut), suf: pz.seed.slice(pz.cut + 1), set: new Set(pz.all), typed: "", live: false};
 }
 function begin(){
-  load(); show("play"); label();
+  review = false; load(); show("play"); label();
   $("clock").classList.remove("late"); $("fill").style.transform = ""; $("secs").textContent = S.limit; say("");
   digBoard.mount();
   $("word").style.setProperty("--n", 5); $("tiles").replaceChildren(...[...g.pz.seed].map((c,i) => tile(c, i === g.pz.cut ? "fall" : "")));
@@ -340,20 +387,20 @@ function submit(){
   if (!w) return reject(g.typed.length < 2 ? "Add at least two letters" : "Not in the word list");
   g.typed = "";
   if (words.includes(w)){ drawWord(); return say("You already have " + w.toUpperCase()); }
-  const before = longest(words).length, seconds = secondsFor(w);
+  const fresh = !filled(g.r).has(layerOf(w, g.pz)), deep = w.length >= g.pz.magma, seconds = secondsFor(w);
   words.push(w);
-  if (!S.untimed && w.length > before) g.r.at = Date.now() - beganAt(g.r);
+  if (!S.untimed && fresh) g.r.at = Date.now() - beganAt(g.r);  // When the last new layer was filled, for ties.
   if (seconds) addTime(seconds);
   keep();
   const earned = seconds ? ` +${seconds} seconds.` : "";
-  say(w === g.pz.fossil ? `You found the fossil${earned && "." + earned}` : w.length >= g.pz.bed ? `${w.length} letters. That’s bedrock.${earned}` : earned ? `${w.length} letters.${earned}` : w.length > before || before >= g.pz.bed ? `${w.length} letters` : `${w.length} letters. Go longer.`, "good");
+  say(deep ? `You hit magma!${earned}` : w === g.pz.fossil ? `You found the fossil${earned && "." + earned}` : fresh && above(g.r) === layersIn(g.r) ? `That’s every layer.${earned}` : w.length >= g.pz.bed ? `${w.length} letters. That’s bedrock.${earned}` : `${w.length} letters${earned && "." + earned}`, "good");
   digBoard.drop(w);
 }
 function press(k){
   if (!g || !g.live) return;
   if (k === "enter") return submit();
   if (k === "back") g.typed = g.typed.slice(0, -1);
-  else if (g.typed.length < 20) g.typed += k;
+  else if (g.typed.length < 30) g.typed += k;
   say("");
   drawWord();
 }
@@ -361,32 +408,35 @@ function press(k){
 function finish(timeUp){
   cancelAnimationFrame(raf); g.live = false;
   // A finished word left on the tiles at the buzzer still counts.
-  if (timeUp){ const w = g.typed && read(); if (w && !g.r.words.includes(w)){ if (w.length > longest(g.r.words).length) g.r.at = g.r.end - beganAt(g.r); g.r.words.push(w); g.r.photo = true; } }
+  if (timeUp){ const w = g.typed && read(); if (w && !g.r.words.includes(w)){ if (!filled(g.r).has(layerOf(w, g.pz))) g.r.at = g.r.end - beganAt(g.r); g.r.words.push(w); g.r.photo = true; } }
   g.r.done = true; keep(); roundResult(); $("verdict").focus({preventScroll:true});
 }
 function roundResult(){
   show("round"); label();
-  const {bed, common, fossil, fact, seed, cut} = g.pz, words = g.r.words, best = longest(words);
+  const {bed, common, fossil, fact, seed, cut} = g.pz, words = g.r.words, best = longest(words), have = filled(g.r), got = above(g.r), of = layersIn(g.r), deep = hitMagma(g.r);
   $("verdict").textContent = best ? best.toUpperCase() : "No words this time";
   $("verdict").style.fontSize = best.length > 14 ? "22px" : best.length > 11 ? "27px" : "";
-  $("detail").textContent = !best ? `${seed} lost its ${seed[cut]}. Bedrock was ${bed} letters.` : `${best.length} letters. ` + (best.length > bed ? "Past bedrock, for the full score." : best.length === bed ? "That’s bedrock, the full score." : `Bedrock was ${bed}.`) + (g.r.extra ? ` You earned ${g.r.extra} extra seconds.` : "");
+  $("detail").textContent = !best ? `${seed} lost its ${seed[cut]}. Bedrock was ${bed} letters.` : `${best.length} letters${deep ? ", through bedrock and into magma" : best.length > bed ? ", past bedrock" : best.length === bed ? ", down to bedrock" : ""}. You filled ${got === of ? "all " + of : `${got} of ${of}`} layers${deep ? " plus magma" + (g.r.extra ? "," : "") : ""}${g.r.extra ? ` and earned ${g.r.extra} extra seconds` : ""}.`;
   digBoard.mount(true);
   const found = words.includes(fossil);
   $("fossil").classList.toggle("found", found);
   $("flab").textContent = found ? "You found the fossil" : "The fossil"; $("fword").textContent = fossil.toUpperCase(); $("ffact").textContent = fact;
+  const depths = g.pz.all.filter(w => w.length >= g.pz.magma);
+  $("deep").classList.toggle("found", deep); $("dlab").textContent = deep ? "You broke through bedrock" : "Below bedrock";
+  $("dword").textContent = depths.join("\n").toUpperCase(); $("dfact").textContent = depths.length > 1 ? "The only two words that go this deep." : "The only word that goes this deep.";
   // One word for each layer left empty comes first, then the longest others.
-  const missed = common.filter(w => !words.includes(w) && w !== fossil && w.length <= bed), filled = new Set(words.map(w => Math.min(w.length, bed)));
-  const forEmpty = missed.filter((w, i) => !filled.has(w.length) && missed.findIndex(x => x.length === w.length) === i);
+  const missed = common.filter(w => !words.includes(w) && w !== fossil && w.length <= bed);
+  const forEmpty = missed.filter((w, i) => !have.has(w.length) && missed.findIndex(x => x.length === w.length) === i);
   const list = [...new Set([...forEmpty, ...missed])].slice(0, Math.max(5, forEmpty.length)).sort((a,b) => b.length - a.length);
   $("missbox").hidden = !list.length;
   $("missed").replaceChildren(...list.map(w => el("li", w.length === bed ? "b" : "", w.toUpperCase())));
-  $("nextround").textContent = S.cur < S.rounds.length - 1 ? "Next word" : S.rounds.length > 1 ? "See your score" : "See your result";
+  $("nextround").textContent = review ? "Back to your words" : S.cur < S.rounds.length - 1 ? "Next word" : S.rounds.length > 1 ? "See your score" : "See your result";
 }
-$("nextround").onclick = () => { if (S.cur < S.rounds.length - 1){ S.cur++; begin(); } else summary(); };
+$("nextround").onclick = () => { if (review) summary(); else if (S.cur < S.rounds.length - 1){ S.cur++; begin(); } else summary(true); };
 
 // Streak protection is automatic. It covers one missed day in any seven, from the day Premium starts.
+const played = x => finished(store.days[x]) && store.days[x].rounds.some(r => r.words.length);
 function streakOn(end){
-  const played = x => finished(store.days[x]) && store.days[x].rounds.some(r => r.words.length);
   let n = 0, d = end, saved = Infinity; if (!played(d)) d--;
   for (;;){
     if (played(d)){ n++; d--; }
@@ -396,38 +446,84 @@ function streakOn(end){
 }
 const streak = () => streakOn(dayNow());
 const fossilsIn = s => s.rounds.filter(r => r.words.includes(PUZZLES[r.i].fossil)).length;
-function summary(){
-  show("end"); label();
-  const got = S.rounds.reduce((a,r) => a + points(r), 0), of = S.rounds.reduce((a,r) => a + PUZZLES[r.i].bed, 0), f = fossilsIn(S);
-  $("total").textContent = `${got} of ${of} letters`;
-  $("totalnote").textContent = (got === of ? "Bedrock every time. " : "") + (f ? `You found ${plural(f, "fossil")}.` : S.rounds.length > 1 ? "No fossils this time." : "No fossil this time.");
-  const tall = Math.max(...S.rounds.map(r => PUZZLES[r.i].bed)) - 5;
-  $("cols").replaceChildren(...S.rounds.map(r => {
-    const c = el("div"), m = el("div", "mini"), {bed} = PUZZLES[r.i], p = points(r); m.style.height = tall * 14 - 2 + "px";
-    for (let n = 6; n <= bed; n++) m.append(el("i", n <= p ? "k" + shade(n, bed) : ""));
-    const b = el("b", "", p); b.append(el("small", "", ` of ${bed}`)); c.append(m, b, el("span", "", longest(r.words).toUpperCase() || "No word")); return c;
+// The page under the result popup. It stays after the popup closes, and opens it again.
+function summary(popup){
+  review = false; show("end"); label();
+  const got = scoreOf(S), of = fullOf(S), f = fossilsIn(S), deep = S.rounds.filter(hitMagma).length;
+  $("total").textContent = `${got} of ${of} layers`;
+  $("totalnote").textContent = $("scorenote").textContent = (deep ? "You broke through bedrock" + (deep > 1 ? ` ${deep === 2 ? "twice" : "three times"}. ` : ". ") : "") + (S.rounds.every(r => above(r) === layersIn(r)) ? "You filled every layer. " : "") + (f ? `You found ${plural(f, "fossil")}.` : S.rounds.length > 1 ? "No fossils this time." : "No fossil this time.");
+  const tall = Math.max(...S.rounds.map(r => bedOf(r) + hitMagma(r))) - 5;
+  $("cols").replaceChildren(...S.rounds.map((r, i) => {
+    const c = el("button"), m = el("div", "mini"), {bed} = PUZZLES[r.i], have = filled(r); m.style.height = tall * 14 - 2 + "px";
+    for (let n = 6; n <= bed; n++) m.append(el("i", have.has(n) ? "k" + shade(n, bed) : ""));
+    if (hitMagma(r)) m.append(el("i", "magma"));
+    const b = el("b", "", have.size); b.append(el("small", "", ` of ${layersIn(r)}`)); c.append(m, b, el("span", "", longest(r.words).toUpperCase() || "No word"));
+    c.type = "button"; c.onclick = () => { S.cur = i; load(); review = true; roundResult(); $("verdict").focus({preventScroll:true}); }; return c;
   }));
-  news();
   const all = Object.values(store.days).reduce((a,s) => a + fossilsIn(s), 0);
-  $("streak").textContent = streak(); $("fossils").textContent = all; $("fossilslab").textContent = all === 1 ? "fossil found" : "fossils found"; $("shared").textContent = ""; clock();
+  $("streak").textContent = streak(); $("fossils").textContent = all; $("fossilslab").textContent = all === 1 ? "fossil found" : "fossils found"; clock();
   $("total").focus({preventScroll:true});
+  if (popup) result();
 }
-function clock(){ const n = new Date(), m = new Date(n.getFullYear(), n.getMonth(), n.getDate()+1), s = Math.floor((m-n)/1000), p = x => String(x).padStart(2,"0");
-  $("next").textContent = `${p(Math.floor(s/3600))}:${p(Math.floor(s/60)%60)}:${p(s%60)}`; }
-setInterval(() => { if (!$("end").hidden) clock(); }, 1000);
+
+// The result popup follows Griddle's: score, new Wordmarks, streak, your average, then where to go next.
+// Rank against other players needs the server.
+function result(){
+  const got = scoreOf(S), of = fullOf(S), daily = S.day !== null;
+  if (!$("shell").firstChild){
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"), art = $("ammonite").cloneNode(true);
+    art.removeAttribute("id"); art.removeAttribute("transform"); svg.setAttribute("viewBox", "-26 -22 52 52"); svg.append(art); $("shell").append(svg);
+  }
+  $("shell").classList.toggle("found", fossilsIn(S) > 0); $("shell").classList.toggle("molten", S.rounds.some(hitMagma));
+  $("cheer").textContent = S.rounds.some(hitMagma) ? "You hit magma!" : !got ? "Tough words!" : got >= of ? "Brilliant!" : got >= of * .8 ? "Awesome!" : got >= of * .6 ? "Nice work!" : "Well done!";
+  $("played").textContent = `You finished ${daily ? "Substrate No. " + (S.day + 1) : S.arch !== undefined ? "sample day " + (S.arch + 1) : "practice"} with`;
+  $("score").replaceChildren(el("b", "", got), ` of ${of} layers`);
+  claim(); news(); runs();
+  $("ranked").hidden = !daily; $("share").textContent = "Share your score";
+  if (!$("result").open) $("result").showModal();
+  $("result").scrollTop = 0; $("cheer").focus({preventScroll:true});
+}
+function runs(){
+  const out = [];
+  if (S.day !== null){
+    const n = streakOn(S.day), others = dailies().filter(s => s.day !== S.day && s.rounds.length === S.rounds.length);
+    if (n){ const p = el("p", "pill"), fire = el("span", "", "🔥 "); fire.setAttribute("aria-hidden", "true"); p.append(fire, `${n}-day streak`); out.push(p); }
+    if (n > 1 && played(S.day) && !played(S.day - 1)) out.push(el("p", "", "You missed a day. Streak protection saved your streak."));
+    const gap = others.length ? Math.round(scoreOf(S) - others.reduce((a,s) => a + scoreOf(s), 0) / others.length) : 0;
+    if (gap) out.push(el("p", "", `${plural(Math.abs(gap), "layer")} ${gap > 0 ? "above" : "below"} your average`));
+  }
+  $("runs").hidden = !out.length; $("runs").replaceChildren(...out);
+}
+$("view").onclick = result;
+$("shut").onclick = () => $("result").close();
+$("result").addEventListener("close", () => { if (!$("end").hidden) $("view").focus({preventScroll:true}); });
+function clock(){
+  const ready = S && S.day !== null && S.day < dayNow(), n = new Date(), m = new Date(n.getFullYear(), n.getMonth(), n.getDate()+1), s = Math.floor((m-n)/1000), p = x => String(x).padStart(2,"0");
+  for (const e of document.querySelectorAll(".next")) e.textContent = ready ? "Ready" : `${p(Math.floor(s/3600))}:${p(Math.floor(s/60)%60)}:${p(s%60)}`;
+  $("nextlab").textContent = ready ? "for the next one" : "until the next one";
+}
+let today = dayNow();
+setInterval(() => {
+  if (today !== dayNow()){ today = dayNow(); options(); if (!$("start").hidden) home(); }  // Midnight passed with the page open.
+  if (!$("end").hidden || !$("start").hidden) clock();
+}, 1000);
 
 // The result names no words and no gaps, so a friend who hasn't played learns nothing.
 function shareText(){
-  const got = S.rounds.reduce((a,r) => a + points(r), 0), of = S.rounds.reduce((a,r) => a + PUZZLES[r.i].bed, 0);
-  return [`Substrate ${S.day === null ? "practice" : "No. " + (S.day + 1)}: ${got} of ${of}`, ...S.rounds.map(r => { const {bed, fossil} = PUZZLES[r.i], p = points(r);
-    return "🟦".repeat(Math.max(0, p - 5)) + "⬜".repeat(bed - Math.max(5, p)) + (r.words.includes(fossil) ? " 🐚" : ""); })].join("\n");
+  return [`Substrate ${S.day === null ? "practice" : "No. " + (S.day + 1)}: ${scoreOf(S)} of ${fullOf(S)} layers`, ...S.rounds.map(r => { const {fossil} = PUZZLES[r.i], have = filled(r);
+    return Array.from({length: layersIn(r)}, (_, i) => have.has(i + 6) ? "🟦" : "⬜").join("") + (hitMagma(r) ? "🌋" : "") + (r.words.includes(fossil) ? " 🐚" : ""); })].join("\n");
 }
+// The phone's share sheet comes first. Copying is the fallback.
+let shareTimer = 0;
 $("share").onclick = async () => {
-  const text = shareText(); let ok = false;
-  try { await navigator.clipboard.writeText(text); ok = true; } catch {
-    const a = document.createElement("textarea"); a.value = text; document.body.append(a); a.select(); try { ok = document.execCommand("copy"); } catch {} a.remove(); }
-  if (ok && S.day !== null){ store.shared = true; save(); news(); }
-  $("shared").textContent = ok ? "Copied. It doesn’t give away any words." : "Your browser blocked copying.";
+  const text = shareText(), mine = S; let ok = false, sheet = false;
+  if (navigator.share) try { await navigator.share({text}); ok = sheet = true; } catch (e) { if (e.name === "AbortError") return; }
+  if (!ok) try { await navigator.clipboard.writeText(text); ok = true; } catch {
+    const a = document.createElement("textarea"); a.value = text; $("result").append(a); a.select(); try { ok = document.execCommand("copy"); } catch {} a.remove(); }
+  if (ok && mine.day !== null){ store.shared = true; save(); if (S === mine){ claim(); news(); } }
+  if (sheet) return;
+  $("share").textContent = ok ? "Copied" : "Copy failed"; clearTimeout(shareTimer);
+  shareTimer = setTimeout(() => { $("share").textContent = "Share your score"; }, 1800);
 };
 
 for (const r of ["QWERTYUIOP","ASDFGHJKL","+ZXCVBNM-"]){
@@ -468,21 +564,21 @@ function startPractice(untimed){
 $("practice").onclick = () => startPractice(false);
 $("untimed").onclick = () => startPractice(true);
 $("done").onclick = () => { if (g?.live && S.untimed) finish(false); };
-$("wipe").onclick = () => { store.days = {}; store.arch = {}; store.seen = []; store.shared = false; save(); home(); };
+$("wipe").onclick = () => { store.days = {}; store.arch = {}; store.had = []; store.shared = false; save(); home(); };
 $("again").onclick = home;
 
 // ---- Premium preview. No payment happens here.
 const dailies = () => Object.values(store.days).filter(finished);
 const rounds = () => dailies().flatMap(s => s.rounds);
-const bedOf = r => PUZZLES[r.i].bed, foundFossil = r => r.words.includes(PUZZLES[r.i].fossil);
+const foundFossil = r => r.words.includes(PUZZLES[r.i].fossil);
 const MARKS = [
   ["Groundwork","🌱","Finish your first day", () => dailies().length > 0],
-  ["Bedrock","🪨","Reach bedrock", () => rounds().some(r => points(r) === bedOf(r))],
-  ["Rock Solid","💎","Reach bedrock three times in a day", () => dailies().some(s => s.rounds.length === 3 && s.rounds.every(r => points(r) === bedOf(r)))],
-  ["Beyond","🚀","Go past bedrock", () => rounds().some(r => longest(r.words).length > bedOf(r))],
+  ["Bedrock","🪨","Reach bedrock", () => rounds().some(hitBedrock)],
+  ["Rock Solid","💎","Reach bedrock three times in a day", () => dailies().some(s => s.rounds.length === 3 && s.rounds.every(hitBedrock))],
+  ["Beyond","🌋","Break through bedrock", () => rounds().some(hitMagma)],
   ["Fossil Hunter","🐚","Find a fossil", () => rounds().some(foundFossil)],
   ["Curator","🏛️","Find 10 fossils", () => rounds().filter(foundFossil).length >= 10],
-  ["Layer Cake","🎂","Fill every row of a puzzle", () => rounds().some(r => { for (let n = 6; n <= bedOf(r); n++) if (!r.words.some(w => n === bedOf(r) ? w.length >= n : w.length === n)) return false; return true; })],
+  ["Layer Cake","🎂","Fill every layer of a puzzle", () => rounds().some(r => above(r) === layersIn(r))],
   ["Chatterbox","💬","Find six words in one puzzle", () => rounds().some(r => r.words.length >= 6)],
   ["Photo Finish","⏱️","Score with a word left on the tiles", () => rounds().some(r => r.photo)],
   ["Steady","🔥","Play seven days in a row", () => Object.keys(store.days).some(d => streakOn(+d) >= 7)],
@@ -492,49 +588,70 @@ const MARKS = [
 const earned = () => MARKS.filter(m => m[3]()).map(m => m[0]);
 const isPremium = () => store.premium !== null;
 
+// A Wordmark belongs to the result that earned it, so opening that result again still shows it.
+function claim(){
+  if (S.day === null && S.arch === undefined) return;
+  const fresh = earned().filter(n => !store.had.includes(n));
+  S.marks = [...(S.marks || []), ...fresh]; store.had = [...store.had, ...fresh]; keep();
+}
+function badge([n, e, d], got, note = got ? "Earned: " : ""){
+  const li = el("li", got ? "got" : ""), i = el("i", "", e); i.setAttribute("aria-hidden", "true");
+  li.append(i, el("b", "", n), el("span", "", note + d)); return li;
+}
+// Free players see their first Wordmark. The rest are blurred, and their names never reach the page.
+const isOpen = m => isPremium() || m === MARKS[0];
+function locked([, e], got){
+  const li = badge(["Wordmark", e, "Premium only"], got, "");
+  li.classList.add("locked"); li.firstChild.replaceChildren(el("s", "", e)); for (const x of li.children) x.setAttribute("aria-hidden", "true");
+  li.append(el("em", "", (got ? "Earned" : "Not earned yet") + ". Premium shows you which one.")); return li;
+}
 function news(){
-  const box = $("news"), have = earned(), fresh = have.filter(n => !(store.seen || []).includes(n));
-  box.hidden = !S || (S.day === null && S.arch === undefined) || !fresh.length; if (box.hidden) return;
-  box.textContent = isPremium() ? `New Wordmark${fresh.length > 1 ? "s" : ""}: ${fresh.join(", ")}` : `You’ve earned ${plural(fresh.length, "Wordmark")}. Premium shows you which.`;
+  const box = $("news"), fresh = S.marks || [];
+  box.hidden = !fresh.length; if (box.hidden) return;
+  const ul = el("ul", "marks"), see = el("button", "link", "See them with Premium"), got = MARKS.filter(m => fresh.includes(m[0]));
+  ul.append(...got.map(m => isOpen(m) ? badge(m, true, "") : locked(m, true))); see.onclick = () => panel("marks");
+  box.replaceChildren(el("h3", "sub", `New Wordmark${fresh.length > 1 ? "s" : ""}`), ul, ...(got.every(isOpen) ? [] : [see]));
 }
 const BENEFITS = [["Daily leaderboard","See how you rank, today and on past days."],["Full archive","Play any day you missed."],["Wordmarks and fossils","Everything you’ve earned and found, including before you upgraded."],["Streak protection","Covers one missed day a week, automatically."]];
 const HOOK = {board: "See where today’s score puts you.", archive: "Go back and play the days you missed.", marks: ""};
 let from = "start", open = "";
 function panel(name){
   if (!$("start").hidden) from = "start"; else if (!$("end").hidden) from = "end";
-  open = name; show("panel"); $("daylabel").textContent = isPremium() ? "Premium" : "";
+  open = name; show("panel"); $("result").close(); $("daylabel").textContent = isPremium() ? "Premium" : "";
   $("ptitle").textContent = {board: "Leaderboard", archive: "Archive", marks: "Wordmarks"}[name];
   $("pbody").replaceChildren(...(isPremium() ? {board, archive, marks}[name]() : gate(name))); $("ptitle").focus({preventScroll:true});
 }
 function gate(name){
-  const n = earned().length, hook = name === "marks" ? (n ? `You’ve already earned ${n} of ${MARKS.length}. Unlock Premium to see which.` : `There are ${MARKS.length} to earn. They count from your first day, even before you upgrade.`) : HOOK[name];
+  const n = earned().length, hook = name === "marks" ? (n ? `You’ve earned ${n} of ${MARKS.length}.${n > 1 ? " Unlock Premium to see them all." : ""}` : `There are ${MARKS.length} to earn. They count from your first day, even before you upgrade.`) : HOOK[name];
   const box = el("div", "gate"), ul = el("ul"), b = el("button", "primary", "Unlock Premium");
   for (const [t, d] of BENEFITS){ const li = el("li"); li.append(el("b", "", t), el("span", "", d)); ul.append(li); }
   b.onclick = () => { setPremium(true); panel(name); };
   box.append(ul, b, el("p", "fine", "$5 once, by card or USDC. Covers Substrate and Griddle."), el("p", "fine", "Prototype: this button unlocks it without paying."));
-  return [el("p", "", hook), box, el("p", "soft", "The daily game stays free. Premium never adds time or hints.")];
+  const grid = el("ul", "marks"), have = earned();
+  if (name === "marks") grid.append(...MARKS.map(m => (isOpen(m) ? badge : locked)(m, have.includes(m[0]))));
+  return [el("p", "", hook), ...(name === "marks" ? [grid] : []), box, el("p", "soft", "The daily game stays free. Premium never adds time or hints.")];
 }
 function board(){
-  const mine = store.days[dayNow()], ids = setFor(dayNow()).slice(0, mine ? mine.rounds.length : +store.fmt), of = ids.reduce((a,i) => a + PUZZLES[i].bed, 0);
-  const rows = [[0,1,31],[0,0,24],[1,1,38],[2,0,29],[3,0,33],[5,1,41],[6,0,35],[9,0,44]].map(([miss, f, sec], i) => ({name: `Sample player ${i+1}`, pts: of - miss, f, sec: Math.round(sec * ids.length / 3)}));
-  if (finished(mine)) rows.push({name: "You", me: true, pts: mine.rounds.reduce((a,r) => a + points(r), 0), f: fossilsIn(mine), sec: Math.round(mine.rounds.reduce((a,r) => a + (r.at || 0), 0) / 1000)});
+  const mine = store.days[dayNow()], ids = setFor(dayNow()).slice(0, mine ? mine.rounds.length : +store.fmt), of = ids.reduce((a,i) => a + layersIn({i}), 0);
+  const rows = [[0,1,31],[0,0,24],[1,1,38],[2,0,29],[3,0,33],[5,1,41],[6,0,35],[9,0,44]].map(([miss, f, sec], i) => ({name: `Sample player ${i+1}`, pts: of - Math.round(miss * ids.length / 3), f, sec: Math.round(sec * ids.length / 3)}));
+  if (finished(mine)) rows.push({name: "You", me: true, pts: scoreOf(mine), f: fossilsIn(mine), sec: Math.round(mine.rounds.reduce((a,r) => a + (r.at || 0), 0) / 1000)});
   rows.sort((a,b) => b.pts - a.pts || b.f - a.f || a.sec - b.sec);
-  const t = el("table"), h = el("tr"); for (const x of ["", "Player", "Letters", "Fossils", "Time"]) h.append(el("th", "", x)); t.append(h);
+  const t = el("table"), h = el("tr"); for (const x of ["", "Player", "Layers", "Fossils", "Time"]) h.append(el("th", "", x)); t.append(h);
   rows.forEach((r, i) => { const tr = el("tr", r.me ? "me" : ""); for (const x of [i+1, r.name, r.pts, r.f, r.sec + "s"]) tr.append(el("td", "", x)); t.append(tr); });
-  return [el("p", "soft", (finished(mine) ? "" : "Play today’s words to join. ") + "Most letters wins. Ties go to fossils, then to the faster player. The other players here are made up."), t];
+  return [el("p", "soft", (finished(mine) ? "" : "Play today’s words to join. ") + "Most layers wins. Ties go to fossils, then to whoever filled their layers faster. The other players here are made up."), t];
 }
 function archive(){
   const ul = el("ul", "days"), today = setFor(dayNow())[0] / 3;
   for (let d = 0; d < DAYS; d++) if (d !== today){
     const li = el("li"), b = el("button", "second", "Sample day " + (d + 1)), done = store.arch[d];
-    b.append(el("span", "", done ? `${done.rounds.reduce((a,r) => a + points(r), 0)} of ${done.rounds.reduce((a,r) => a + bedOf(r), 0)}` : "Not played"));
+    b.append(el("span", "", done ? `${scoreOf(done)} of ${fullOf(done)} layers` : "Not played"));
     b.onclick = () => { S = sitting(null, [d*3, d*3+1, d*3+2]); S.arch = d; begin(); }; li.append(b); ul.append(li);
   }
   return [el("p", "soft", "There are no past days yet, so these stand in for them. Archive games don’t change your streak."), ul];
 }
 function marks(){
-  const have = earned(), ul = el("ul", "marks"), finds = [...new Set(rounds().filter(foundFossil).map(r => r.i))]; store.seen = have; save();
-  for (const [n, e, d] of MARKS){ const got = have.includes(n), li = el("li", got ? "got" : ""), i = el("i", "", e); i.setAttribute("aria-hidden", "true"); li.append(i, el("b", "", n), el("span", "", (got ? "Earned: " : "") + d)); ul.append(li); }
+  const have = earned(), ul = el("ul", "marks"), finds = [...new Set(rounds().filter(foundFossil).map(r => r.i))];
+  ul.append(...MARKS.map(m => badge(m, have.includes(m[0]))));
   const fl = el("ul", "finds"); for (const i of finds){ const li = el("li"); li.append(el("b", "", PUZZLES[i].fossil.toUpperCase()), el("span", "", PUZZLES[i].fact)); fl.append(li); }
   return [el("p", "soft", `${have.length} of ${MARKS.length} earned`), ul, el("p", "sub", "Your fossils"), finds.length ? fl : el("p", "soft", "Fossils you find in the daily game are kept here.")];
 }
@@ -545,7 +662,7 @@ document.querySelectorAll("[data-panel]").forEach(b => b.onclick = () => panel(b
 $("pback").onclick = () => from === "end" && S ? summary() : home();
 
 function resume(){
-  S = store.days[dayNow()]; if (finished(S)) return summary();
+  S = store.days[dayNow()]; if (finished(S)) return summary(true);
   load();
   if (g.r.done) return roundResult();
   if (g.r.end <= Date.now()) return finish(false);
@@ -553,6 +670,7 @@ function resume(){
 }
 $("go").onclick = () => { if (store.days[dayNow()]) resume(); else { S = sitting(dayNow(), setFor(dayNow()).slice(0, +store.fmt)); begin(); } };
 
+store.had ??= earned();  // Progress saved before the popup: nothing already earned is announced again.
 options();
 if (store.days[dayNow()] && !finished(store.days[dayNow()])) resume(); else home();
 </script>

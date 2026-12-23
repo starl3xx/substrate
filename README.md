@@ -1,6 +1,6 @@
 # Substrate
 
-A daily word game about digging one word down to the longest word inside it.
+A daily word game about digging down from one short word, a longer word at a time.
 
 This is a prototype. It runs in one page, saves progress in the browser, and has no server, no accounts and no payments. The other players on its leaderboard are made up.
 
@@ -8,12 +8,15 @@ This is a prototype. It runs in one page, saves progress in the browser, and has
 
 1. You see a five-letter word. One letter falls out: STATE becomes S_ATE.
 2. Replace the missing letter with two or more letters. The other four stay where they are. SUBSTRATE works.
-3. Enter as many words as you like. The clock starts at 45 seconds and new words add time: the first word in a layer adds that layer's number in seconds, and any other adds 2. Your longest one counts.
-4. A day is three words, and everyone gets the same three.
+3. Enter as many words as you like. The clock starts at 45 seconds and new words add time: the first word in a layer adds that layer's number in seconds, and any other adds 2.
+4. Each word fills the layer for its length. Your score is the number of layers you fill.
+5. A day is three words, and everyone gets the same three.
 
-**Bedrock** is the longest word a player could reasonably find, and reaching it earns the full score. Rarer, longer words are allowed but don't score more. Each puzzle also hides a **fossil**, one surprising word picked by hand.
+**Bedrock** is the bottom layer, as deep as words most players know can reach. It takes any word that long or longer, except the puzzle's longest one or two. Those break through to **magma**, which counts as an extra layer, so a score can beat the total. The board gives no sign of magma until someone hits it. Each puzzle also hides a **fossil**, one surprising word picked by hand.
 
-Each accepted word drops into the soil layer for its length. If several words land in the same layer, tap the row marked `+N` to cycle through them. Words at or beyond bedrock share the bottom row. Finding the fossil turns the shell gold.
+Each accepted word drops into the soil layer for its length. If several words land in the same layer, tap the row marked `×2` or more to cycle through them. An empty layer shows the seconds its first word would add, such as `+9s`. A magma word opens a molten row under bedrock. Finding the fossil turns the shell gold.
+
+After the third word, a popup shows the day's score, new Wordmarks, streak and how you did against your average, with buttons to share it or play an archive day. Closing it leaves a page where you can look back at each word or open the result again.
 
 In practice, choose a timed round or **Untimed practice**. Tap **Hint** for the word length and first new letter, then **Fill in** to try that answer. **Replay drop** repeats the last animation without changing the score. Use **Done** to end an untimed round. Daily and archive rounds have no hints or replay.
 
