@@ -175,6 +175,26 @@ async function checkWords(page) {
   });
   await page.reload();
   assert.deepEqual(await page.evaluate(() => [Object.keys(store.days).map(d => d - dayNow()), Object.keys(store.arch)]), [[-1], []], "Results for a replaced puzzle are dropped");
+
+  // New rounds save their starting word, so even an empty one is dropped with its puzzle.
+  const empty = await page.evaluate(() => {
+    const made = sitting(dayNow(), setFor(dayNow())), old = sitting(dayNow() - 1, setFor(dayNow() - 1));
+    old.rounds[0].seed = "OLDER"; store.days = {[made.day]: made, [old.day]: old}; made.rounds.forEach(r => { r.done = true; }); save();
+    return made.rounds.every(r => r.seed === PUZZLES[r.i].seed);
+  });
+  await page.reload();
+  assert(empty && await page.evaluate(() => Object.keys(store.days).join() === String(dayNow())), "An empty round is dropped with its puzzle");
+
+  // The phone test keeps its own progress. It starts from the shared copy and never writes to it.
+  const phone = await page.evaluate(() => PHONE);
+  assert.equal(phone, (await page.locator('meta[name="robots"][content="noindex"]').count()) === 1, "Only the phone test has its own progress");
+  if (phone) {
+    const main = JSON.stringify({days: {5: {day: 5, limit: 45, cur: 0, rounds: [{i: 0, end: 1, words: ["zzzzzz"], done: true}]}}, premium: 3});
+    await page.evaluate(main => { localStorage.clear(); localStorage.setItem("substrate-prototype-v2", main); }, main);
+    await page.reload();
+    assert.deepEqual(await page.evaluate(() => { save(); return [localStorage.getItem("substrate-prototype-v2"), store.premium]; }), [main, 3], "Phone test leaves other progress alone");
+    await page.evaluate(() => { localStorage.clear(); store.premium = null; });
+  }
   await page.evaluate(() => { store.days = {}; save(); });
   await page.reload();
 }

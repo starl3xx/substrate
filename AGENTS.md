@@ -58,7 +58,7 @@ The flow follows Griddle's `SolveModal`. Each word still ends on its own results
 
 ## Phone test
 
-`python3 build.py --phone-test` makes `dist/phone-test.html`, the only build to publish or share. It never reads `private/` or `fonts/`. Every other build holds all the answers.
+`python3 build.py --phone-test` makes `dist/phone-test.html`, the only build to publish or share. It never reads `private/` or `fonts/`. Every other build holds all the answers. It saves progress under its own key, because local files can share storage with the real game.
 
 ## Verification
 

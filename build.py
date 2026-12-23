@@ -77,6 +77,8 @@ for asset in ("substrate-icon.png", "substrate-wordmark.png"):
     html = html.replace(f'"{asset}"', f'"data:image/png;base64,{data}"')
 html = html.replace("/*FONTS*/", css).replace("/*PUZZLES*/[]", json.dumps(out, separators=(",", ":"), ensure_ascii=False))
 if SHARED:
+    assert html.count("const PHONE = false") == 1
+    html = html.replace("const PHONE = false", "const PHONE = true")
     about = "A test version of Substrate, a daily word game. One letter falls out of a short word, and you replace it with two or more letters to make longer words. Each word fills a layer of soil on the board, against a clock that grows as you play. Sample puzzles only."
     html = html.replace("<title>Substrate</title>", f'<title>Substrate</title>\n<meta name="claude:search" content="{about}">\n<meta name="robots" content="noindex">')
 page = ROOT / ("dist/phone-test.html" if SHARED else "dist/substrate.html")

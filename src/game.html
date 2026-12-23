@@ -259,16 +259,18 @@ dialog::backdrop{background:#0008}
 "use strict";
 const PUZZLES = /*PUZZLES*/[];
 const $ = id => document.getElementById(id);
-const KEY = "substrate-prototype-v2", INTRO = 1150;
+// The phone test keeps its own progress, because its puzzles differ and both pages can share storage.
+const PHONE = false, SAVED = "substrate-prototype-v2", KEY = PHONE ? "substrate-phone-test" : SAVED, INTRO = 1150;
 // Storage can be blocked (private window, embedded frame): the game still plays, without a streak.
 let store = {days:{}, arch:{}, fmt:3, limit:45, start:45, premium:null, shared:false};
 try {
-  const saved = JSON.parse(localStorage.getItem(KEY) || "{}");
+  const saved = JSON.parse(localStorage.getItem(KEY) || localStorage.getItem(SAVED) || "{}");
   if (saved.start !== store.start){ delete saved.limit; delete saved.start; }  // The standard clock changed since this was saved.
   store = {...store, ...saved};
-  // A result can't be shown once its puzzle has been replaced, because its words no longer fit.
+  // A result can't be shown once its puzzle has been replaced. Older rounds lack a seed, so check their words.
+  const stale = (r, pz) => !pz || (r.seed ? r.seed !== pz.seed : r.words.some(w => !pz.all.includes(w)));
   for (const kept of [store.days, store.arch]) for (const d in kept)
-    if (kept[d].rounds.some(r => !PUZZLES[r.i] || r.words.some(w => !PUZZLES[r.i].all.includes(w)))) delete kept[d];
+    if (kept[d].rounds.some(r => stale(r, PUZZLES[r.i]))) delete kept[d];
 } catch {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch {} };
 
@@ -286,7 +288,7 @@ const scoreOf = s => s.rounds.reduce((a,r) => a + filled(r).size, 0), fullOf = s
 const hitBedrock = r => filled(r).has(bedOf(r)) || hitMagma(r);
 const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
 
-let S = null;  // one sitting: {day|null, limit, bonus, cur, rounds:[{i, began, end, extra, words, done}]}
+let S = null;  // one sitting: {day|null, limit, bonus, cur, rounds:[{i, seed, began, end, extra, words, done}]}
 let g = null;  // the round on screen: {r, pz, pre, suf, set, typed, live}
 let raf = 0, review = false;  // review: looking back at one word from the result
 
@@ -311,7 +313,7 @@ function home(){
   $("gonote").textContent = finished(d) ? "You’ve played today. Next words in " : `${n > 1 ? "Three words" : "One word"}, ${store.limit} seconds${n > 1 ? " each" : ""} to start, once a day.`;
   if (finished(d)){ $("gonote").append(el("span", "next")); clock(); }
 }
-function sitting(day, ids){ return {day, limit: +store.limit, bonus: "layer", cur: 0, rounds: ids.map(i => ({i, end: 0, extra: 0, words: [], done: false}))}; }
+function sitting(day, ids){ return {day, limit: +store.limit, bonus: "layer", cur: 0, rounds: ids.map(i => ({i, seed: PUZZLES[i].seed, end: 0, extra: 0, words: [], done: false}))}; }
 
 // Extra time: a layer's number in seconds for the first word in it, 2 for any other word.
 // Magma has no number, so its first word earns its own length.
