@@ -1888,6 +1888,8 @@ supergrasses
 superheros
 supersizes
 supersizing
+superspreader
+superspreaders
 surplussed
 surplussing
 surprisings
