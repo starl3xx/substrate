@@ -333,7 +333,7 @@ function load(){
   g = {r, pz, pre: pz.seed.slice(0, pz.cut), suf: pz.seed.slice(pz.cut + 1), set: new Set(pz.all), typed: "", live: false};
 }
 function begin(){
-  load(); show("play"); label();
+  review = false; load(); show("play"); label();
   $("clock").classList.remove("late"); $("fill").style.transform = ""; $("secs").textContent = S.limit; say("");
   digBoard.mount();
   $("word").style.setProperty("--n", 5); $("tiles").replaceChildren(...[...g.pz.seed].map((c,i) => tile(c, i === g.pz.cut ? "fall" : "")));
@@ -633,7 +633,7 @@ function gate(name){
 }
 function board(){
   const mine = store.days[dayNow()], ids = setFor(dayNow()).slice(0, mine ? mine.rounds.length : +store.fmt), of = ids.reduce((a,i) => a + layersIn({i}), 0);
-  const rows = [[0,1,31],[0,0,24],[1,1,38],[2,0,29],[3,0,33],[5,1,41],[6,0,35],[9,0,44]].map(([miss, f, sec], i) => ({name: `Sample player ${i+1}`, pts: of - miss, f, sec: Math.round(sec * ids.length / 3)}));
+  const rows = [[0,1,31],[0,0,24],[1,1,38],[2,0,29],[3,0,33],[5,1,41],[6,0,35],[9,0,44]].map(([miss, f, sec], i) => ({name: `Sample player ${i+1}`, pts: of - Math.round(miss * ids.length / 3), f, sec: Math.round(sec * ids.length / 3)}));
   if (finished(mine)) rows.push({name: "You", me: true, pts: scoreOf(mine), f: fossilsIn(mine), sec: Math.round(mine.rounds.reduce((a,r) => a + (r.at || 0), 0) / 1000)});
   rows.sort((a,b) => b.pts - a.pts || b.f - a.f || a.sec - b.sec);
   const t = el("table"), h = el("tr"); for (const x of ["", "Player", "Layers", "Fossils", "Time"]) h.append(el("th", "", x)); t.append(h);

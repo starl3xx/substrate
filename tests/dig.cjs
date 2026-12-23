@@ -128,7 +128,29 @@ async function checkResult(page) {
   assert(await open(), "Today's result opens the popup");
   assert.deepEqual(await page.evaluate(() => S.marks), marks);
   await page.click("#shut");
-  await page.evaluate(() => { store.days = {}; store.premium = null; save(); });
+
+  // Practice started while looking back at a word is a new round, with its own result.
+  await page.locator("#cols button").first().click();
+  await page.click("#untimed");
+  await page.waitForFunction(() => g && g.live);
+  await page.click("#done");
+  assert.equal(await text("nextround"), "Next word", "Practice leaves the look back");
+
+  // Sample players stay between no layers and every layer in both formats.
+  const boards = await page.evaluate(() => {
+    const out = [];
+    store.days = {};
+    for (const fmt of [1, 3]) for (let day = 0; day < DAYS; day++) {
+      store.fmt = fmt;
+      const most = setFor(dayNow()).slice(0, fmt).reduce((a, i) => a + layersIn({i}), 0);
+      const scores = [...board()[1].querySelectorAll("tr td:nth-child(3)")].map(td => +td.textContent);
+      if (scores.length !== 8 || scores.some(n => n < 1 || n > most)) out.push([fmt, day, scores]);
+      PUZZLES.push(...PUZZLES.splice(0, 3));  // Makes the next day today. After every day, the order is back.
+    }
+    return out;
+  });
+  assert.deepEqual(boards, [], "Sample scores fit the puzzle");
+  await page.evaluate(() => { store.days = {}; store.premium = null; store.fmt = 3; save(); });
 }
 
 // Magma floods the window from the bottom, never blocks the keys, then leaves only the board's own row.
