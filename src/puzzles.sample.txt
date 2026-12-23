@@ -1,8 +1,8 @@
 # Sample puzzles. The real ones stay out of this repo, because they are the answers.
 # word | which letter falls out (1-5) | bedrock length | fossil | fossil fact. Three lines make one day; day 1 comes first.
-REFER|3|11|reindeer|The only deer whose females often have antlers too.
+REFER|3|10|reindeer|The only deer whose females often have antlers too.
 PROUD|4|10|profound|From the Latin fundus, “bottom”.
 CIDER|2|11|colander|From the Latin for “strainer”.
 AMBLE|2|10|affable|From the Latin for “easy to speak to”.
-COLOR|3|11|corridor|From the Italian for a place to run.
-TRAIL|4|11|trammel|A fishing net, long before it meant anything that holds you back.
+LIVER|3|9|litter|It first meant bedding, from the Latin for “bed”.
+REBUS|4|9|rebels|From the Latin for “wage war again”.

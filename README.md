@@ -53,7 +53,7 @@ Substrate and Griddle will share one Premium, $5 once by card or USDC. Griddle k
 
 ## Credits
 
-- Dictionary: ENABLE, public domain.
+- Dictionary: ENABLE, public domain, plus newer words from [SCOWL](http://wordlist.aspell.net) in `data/added.txt`. `data/known.txt`, also from SCOWL, holds the words most players should know. See its [copyright notice](data/scowl-copyright.txt).
 - Word frequencies: Peter Norvig's [count_1w.txt](https://norvig.com/ngrams/), downloaded by the build.
 - Typeface: Söhne by Klim Type Foundry. It can't be redistributed, so it isn't here, and the page uses the system font without it. To use a licensed copy, put `soehne-buch.woff2`, `soehne-halbfett.woff2` and `soehne-fett.woff2` in `fonts/`.
 

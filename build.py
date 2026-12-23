@@ -14,15 +14,20 @@ PUZZLES = REAL if REAL.exists() and not SHARED else SAMPLE
 
 # Answers that count if you type them, but that the results never show. Real puzzles can add
 # more in private/hide.txt, one word per line.
-HIDE = re.compile("masturbat|stripper|bastard|cock|dick|shit|bitch|fuck|slut|whore|^rape|^rapi|nazi|sexual|menstru|clitor")
+HIDE = re.compile("masturbat|stripper|bastard|cock|dick|shit|bitch|fuck|slut|whore|^rape|^rapi|nazi|sexual|menstru|clitor|wank")
 MORE = ROOT / "private/hide.txt"
 HIDE_WORDS = set(MORE.read_text().split()) if MORE.exists() and not SHARED else set()
+
+# Words most players should know. Real puzzles can add ones judged by eye in private/known.txt.
+def listed(path): return [w for w in path.read_text().splitlines() if w and w[0] != "#"]
+JUDGED = ROOT / "private/known.txt"
+KNOWN = set(listed(ROOT / "data/known.txt")) | set(listed(JUDGED) if JUDGED.exists() and not SHARED else [])
 
 if not COUNTS.exists():
     print("Downloading word frequencies (5 MB, once)")
     COUNTS.write_bytes(urllib.request.urlopen(COUNTS_URL, timeout=60).read())
 rank = {l.split("\t")[0]: i for i, l in enumerate(COUNTS.read_text().splitlines())}
-words = (ROOT / "data/enable1.txt").read_text().split()
+words = sorted(set(listed(ROOT / "data/enable1.txt")) | set(listed(ROOT / "data/added.txt")))
 
 out = []
 for line in PUZZLES.read_text(encoding="utf-8").splitlines():
@@ -43,9 +48,13 @@ for line in PUZZLES.read_text(encoding="utf-8").splitlines():
     # Filling a layer earns time, so every layer needs a word that hints and results can show.
     for n in range(6, bed + 1):
         if not any(len(w) == n for w in common):
-            best = min((w for w in shown if len(w) == n), key=lambda w: rank.get(w, 1e9), default=None)
+            best = min((w for w in shown if len(w) == n), key=lambda w: (w not in KNOWN, rank.get(w, 1e9)), default=None)
             if best: common.append(best)
             else: print(f"WARNING {seed}: no word can fill layer {n}. Replace this puzzle.")
+        # Bedrock also takes longer words, up to magma.
+        fits = [w for w in shown if len(w) == n or n == bed < len(w) < magma]
+        if fits and not KNOWN.intersection(fits):
+            print(f"WARNING {seed}: few players may know a word for layer {n}: {', '.join(sorted(fits, key=lambda w: rank.get(w, 1e9))[:4])}")
     out.append(dict(seed=seed, cut=cut, bed=bed, magma=magma, fossil=fossil, fact=fact, all=answers, common=sorted(common, key=lambda w: (-len(w), rank.get(w, 1e9)))))
 assert out and len(out) % 3 == 0, "puzzles must come in threes"
 assert len({o["seed"] for o in out}) == len(out), "a starting word repeats"
