@@ -266,6 +266,9 @@ try {
   const saved = JSON.parse(localStorage.getItem(KEY) || "{}");
   if (saved.start !== store.start){ delete saved.limit; delete saved.start; }  // The standard clock changed since this was saved.
   store = {...store, ...saved};
+  // A result can't be shown once its puzzle has been replaced, because its words no longer fit.
+  for (const kept of [store.days, store.arch]) for (const d in kept)
+    if (kept[d].rounds.some(r => !PUZZLES[r.i] || r.words.some(w => !PUZZLES[r.i].all.includes(w)))) delete kept[d];
 } catch {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch {} };
 
@@ -426,11 +429,11 @@ function roundResult(){
   $("deep").classList.toggle("found", deep); $("dlab").textContent = deep ? "You broke through bedrock" : "Below bedrock";
   $("dword").textContent = depths.join("\n").toUpperCase(); $("dfact").textContent = depths.length > 1 ? "The only two words that go this deep." : "The only word that goes this deep.";
   // One word for each layer left empty comes first, then the longest others.
-  const missed = common.filter(w => !words.includes(w) && w !== fossil && w.length <= bed);
-  const forEmpty = missed.filter((w, i) => !have.has(w.length) && missed.findIndex(x => x.length === w.length) === i);
+  const missed = common.filter(w => !words.includes(w) && w !== fossil), layer = w => layerOf(w, g.pz);
+  const forEmpty = missed.filter((w, i) => !have.has(layer(w)) && missed.findIndex(x => layer(x) === layer(w)) === i);
   const list = [...new Set([...forEmpty, ...missed])].slice(0, Math.max(5, forEmpty.length)).sort((a,b) => b.length - a.length);
   $("missbox").hidden = !list.length;
-  $("missed").replaceChildren(...list.map(w => el("li", w.length === bed ? "b" : "", w.toUpperCase())));
+  $("missed").replaceChildren(...list.map(w => el("li", layer(w) === bed ? "b" : "", w.toUpperCase())));
   $("nextround").textContent = review ? "Back to your words" : S.cur < S.rounds.length - 1 ? "Next word" : S.rounds.length > 1 ? "See your score" : "See your result";
 }
 $("nextround").onclick = () => { if (review) summary(); else if (S.cur < S.rounds.length - 1){ S.cur++; begin(); } else summary(true); };

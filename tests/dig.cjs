@@ -58,7 +58,7 @@ async function checkResult(page) {
   for (let i = 0; i < 3; i++) {
     await page.waitForFunction(() => g && g.live);
     await page.evaluate(() => { // One word a layer, but the last round leaves its first layer empty.
-      const words = Array.from({length: layersIn(g.r)}, (_, n) => g.pz.common.find(w => w.length === n + 6));
+      const words = Array.from({length: layersIn(g.r)}, (_, n) => g.pz.common.find(w => layerOf(w, g.pz) === n + 6));
       g.r.words = S.cur === 2 ? words.slice(1) : words; g.r.end = Date.now(); });
     await page.waitForSelector("#round:not([hidden])");
     assert(!await open(), "No popup between words");
@@ -153,6 +153,32 @@ async function checkResult(page) {
   await page.evaluate(() => { store.days = {}; store.premium = null; store.fmt = 3; save(); });
 }
 
+// A longer word can be the best one for bedrock. A saved result goes when its puzzle has been replaced.
+async function checkWords(page) {
+  const long = await page.evaluate(() => {
+    for (const pz of PUZZLES) for (let n = 6; n <= pz.bed; n++)
+      if (!pz.common.some(w => layerOf(w, pz) === n)) throw Error("No word to show for a layer");
+    const pz = PUZZLES.find(p => p.all.some(w => w.length > p.bed && w.length < p.magma)), was = pz.common;
+    const word = pz.all.find(w => w.length > pz.bed && w.length < pz.magma);
+    pz.common = [word, ...was.filter(w => w.length < pz.bed)];
+    S = sitting(null, [PUZZLES.indexOf(pz)]); S.untimed = true; load(); g.r.end = Infinity; show("play"); label(); digBoard.mount(); start(); finish(false);
+    const out = [...$("missed").children].some(li => li.textContent === word.toUpperCase() && li.className === "b");
+    pz.common = was;
+    return out;
+  });
+  assert(long, "Results show a longer word for an empty bedrock");
+
+  await page.evaluate(() => {
+    const day = dayNow(), past = (d, word) => ({day: d, limit: 45, bonus: "layer", cur: 2,
+      rounds: setFor(d).map(i => ({i, end: 1, words: [word || PUZZLES[i].fossil], done: true}))});
+    store.days = {[day]: past(day, "zzzzzz"), [day - 1]: past(day - 1)}; store.arch = {0: past(0, "zzzzzz")}; save();
+  });
+  await page.reload();
+  assert.deepEqual(await page.evaluate(() => [Object.keys(store.days).map(d => d - dayNow()), Object.keys(store.arch)]), [[-1], []], "Results for a replaced puzzle are dropped");
+  await page.evaluate(() => { store.days = {}; save(); });
+  await page.reload();
+}
+
 // Magma floods the window from the bottom, never blocks the keys, then leaves only the board's own row.
 async function checkFlood(page) {
   await page.setViewportSize({width: 390, height: 844});
@@ -200,6 +226,7 @@ async function run() {
       return c.getContext("2d").getImageData(0, 0, c.width, c.height).data.some(x => x);
     }, null, { timeout: 2000 });
     await checkFlood(page);
+    await checkWords(page);
     await page.setViewportSize({width: 320, height: 568});
     await page.reload();
     await page.click("#untimed");
@@ -259,7 +286,7 @@ async function run() {
           row.click();
           check(row.textContent.includes(fossil.toUpperCase()), "stack");
         }
-        send(common.find(w => w.length === bed));
+        send(common.find(w => w.length >= bed));
         const shorter = all.find(w => w.length < bed && !g.r.words.includes(w));
         if (shorter) {
           send(shorter);
@@ -281,9 +308,9 @@ async function run() {
         // With one word found, the results suggest a word for every other layer that has one to show.
         g.r.words = [fossil];
         roundResult();
-        const shown = new Set([...$("missed").children].map(li => li.textContent.length));
+        const shown = new Set([...$("missed").children].map(li => Math.min(li.textContent.length, bed)));
         for (let n = 6; n <= bed; n++) {
-          if (n !== Math.min(fossil.length, bed) && common.some(w => w.length === n)) check(shown.has(n), "missed layer");
+          if (n !== Math.min(fossil.length, bed) && common.some(w => layerOf(w, g.pz) === n)) check(shown.has(n), "missed layer");
         }
       }
       return PUZZLES.length;

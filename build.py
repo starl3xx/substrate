@@ -45,17 +45,19 @@ for line in PUZZLES.read_text(encoding="utf-8").splitlines():
     assert bed < magma, f"{seed}: bedrock must be above {magma}"
     assert bed <= 13, f"{seed}: a small phone fits eight layers"
     assert fossil in answers, f"{seed}: {fossil} doesn't fit"
-    # Filling a layer earns time, so every layer needs a word that hints and results can show.
+    # Filling a layer earns time, so every layer needs a word that hints and results can show. Bedrock
+    # also takes longer words, up to magma.
+    layer, ease = lambda w: min(len(w), bed), lambda w: (w not in KNOWN, rank.get(w, 1e9))
+    common = [w for w in common if len(w) <= bed]
     for n in range(6, bed + 1):
-        if not any(len(w) == n for w in common):
-            best = min((w for w in shown if len(w) == n), key=lambda w: (w not in KNOWN, rank.get(w, 1e9)), default=None)
-            if best: common.append(best)
-            else: print(f"WARNING {seed}: no word can fill layer {n}. Replace this puzzle.")
-        # Bedrock also takes longer words, up to magma.
-        fits = [w for w in shown if len(w) == n or n == bed < len(w) < magma]
-        if fits and not KNOWN.intersection(fits):
-            print(f"WARNING {seed}: few players may know a word for layer {n}: {', '.join(sorted(fits, key=lambda w: rank.get(w, 1e9))[:4])}")
-    out.append(dict(seed=seed, cut=cut, bed=bed, magma=magma, fossil=fossil, fact=fact, all=answers, common=sorted(common, key=lambda w: (-len(w), rank.get(w, 1e9)))))
+        fits = sorted((w for w in shown if layer(w) == n and len(w) < magma), key=ease)
+        if not fits:
+            print(f"WARNING {seed}: no word can fill layer {n}. Replace this puzzle.")
+            continue
+        if not any(layer(w) == n and w in KNOWN for w in common) and fits[0] not in common: common.append(fits[0])
+        if fits[0] not in KNOWN: print(f"WARNING {seed}: few players may know a word for layer {n}: {', '.join(fits[:4])}")
+    common.sort(key=lambda w: (-layer(w), *ease(w)))
+    out.append(dict(seed=seed, cut=cut, bed=bed, magma=magma, fossil=fossil, fact=fact, all=answers, common=common))
 assert out and len(out) % 3 == 0, "puzzles must come in threes"
 assert len({o["seed"] for o in out}) == len(out), "a starting word repeats"
 
